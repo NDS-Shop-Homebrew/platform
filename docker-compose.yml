@@ -25,11 +25,14 @@ services:
       - PORT=4000
       - DATABASE_URL=${DATABASE_URL}
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
+      - NDSDB_BASE=http://api:3000
       - STORAGE_PATH=/app/storage
     volumes:
       - rom_storage:/app/storage
     ports:
       - "4000:4000"
+    depends_on:
+      - api
 
   bot:
     build:
