@@ -66,7 +66,7 @@ const generateScripts = (downloads: any, screenshots: any[] = []) => {
       scripts[ndsName] = [
         {
           type: "downloadFile",
-          file: boxart ? boxart.url : `${SITE_URL}/assets/images/boxart/${encodeURIComponent(ndsName)}.png`,
+          file: boxart ? boxart.url : `${SITE_URL}/api/v1/assets/boxart/${encodeURIComponent(ndsName)}.png`,
           output: `/_nds/TwiLightMenu/boxart/${ndsName}.png`,
         },
         {
@@ -76,7 +76,7 @@ const generateScripts = (downloads: any, screenshots: any[] = []) => {
         },
         {
           type: "downloadFile",
-          file: `${SITE_URL}/forwarder/${encodeURIComponent(ciaName)}`,
+          file: `${SITE_URL}/api/v1/download/${encodeURIComponent(ciaName)}`,
           output: `/${ciaName}`,
         },
         { type: "installCia", file: `/${ciaName}` },

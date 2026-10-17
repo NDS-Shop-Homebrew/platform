@@ -41,6 +41,10 @@ export function safeArray(value: string | null | undefined, fallback: string[]):
 
 export function normalizeUrl(url: string | null | undefined, publicUrl: string = PUBLIC_URL): string {
   if (!url) return "";
+  // URL relative (chemin du site) : rattachée à l'origine publique.
+  if (url.startsWith("/") && !url.startsWith("//")) {
+    return `${publicUrl.replace(/\/+$/, "")}${url}`;
+  }
   const siteHost = process.env.SITE_URL ? new URL(process.env.SITE_URL).hostname : "";
   try {
     const parsed = new URL(url);
@@ -75,7 +79,8 @@ export function buildQrMap(game: any, publicUrl: string = PUBLIC_URL): Record<st
   for (const download of game.downloads ?? []) {
     if (!/\.(nds|dsi)$/i.test(download.filename)) continue;
     if (!normalizeUrl(download.url, publicUrl)) continue;
-    qr[download.filename] = `${publicUrl}/qr/${encodeURIComponent(webName(download.filename) + ".png")}`;
+    qr[download.filename] =
+      `${publicUrl}/api/v1/assets/qr/${encodeURIComponent(webName(download.filename) + ".png")}`;
   }
   return qr;
 }

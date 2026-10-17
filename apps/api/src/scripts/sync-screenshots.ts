@@ -38,7 +38,7 @@ export async function syncScreenshotsFromDisk(shotsDir: string): Promise<number>
     await prisma.gameScreenshot.deleteMany({ where: { gameId: game.id } });
     for (let i = 0; i < files.length; i++) {
       await prisma.gameScreenshot.create({
-        data: { gameId: game.id, url: `/assets/images/screenshots/${dir}/${files[i]}`, order: i },
+        data: { gameId: game.id, url: `/api/v1/assets/screenshots/${dir}/${files[i]}`, order: i },
       });
     }
     updated++;

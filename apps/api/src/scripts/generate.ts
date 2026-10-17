@@ -198,11 +198,11 @@ export async function generateCatalog(options: GenerateOptions = {}): Promise<vo
     title: "NDS-Shop",
     author: "NDS-Shop-Homebrew",
     description: "Boutique et catalogue de jeux Nintendo DS pour 3DS et DSi",
-    url: `${publicUrl}/unistore/${STORE_FILE}.unistore`,
-    sheetURL: `${publicUrl}/unistore/${STORE_FILE}.t3x`,
-    sheetURLDsi: `${publicUrl}/unistore/${STORE_FILE}.tdx`,
-    iconURL: `${publicUrl}/unistore/icon.png`,
-    coverURL: `${publicUrl}/unistore/cover.png`,
+    url: `${publicUrl}/api/v1/assets/unistore/${STORE_FILE}.unistore`,
+    sheetURL: `${publicUrl}/api/v1/assets/unistore/${STORE_FILE}.t3x`,
+    sheetURLDsi: `${publicUrl}/api/v1/assets/unistore/${STORE_FILE}.tdx`,
+    iconURL: `${publicUrl}/api/v1/assets/unistore/icon.png`,
+    coverURL: `${publicUrl}/api/v1/assets/unistore/cover.png`,
   });
 
   const catalog: Record<string, unknown>[] = [];

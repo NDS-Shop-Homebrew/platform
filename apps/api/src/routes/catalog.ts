@@ -51,6 +51,7 @@ function storageDirs(): string[] {
   const base = process.env.STORAGE_PATH || path.resolve(process.cwd(), "..", "..", "storage");
   return [
     ...(process.env.ROMS_PATH ? [process.env.ROMS_PATH] : []),
+    ...(process.env.FORWARDER_PATH ? [process.env.FORWARDER_PATH] : []),
     path.join(base, "assets", "roms", "nds"),
     path.join(base, "assets", "roms"),
     path.join(base, "roms", "nds"),

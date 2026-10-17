@@ -12,6 +12,7 @@ import { createStorefrontRoutes } from "./routes/storefront.js";
 import { createAuthRoutes } from "./routes/auth.js";
 import { createNdsdbRoutes } from "./routes/ndsdb.js";
 import { createRateLimiter } from "./lib/rateLimit.js";
+import { createAssetRoutes } from "./routes/assets.js";
 
 const app = new Hono();
 const prisma = new PrismaClient();
@@ -21,6 +22,10 @@ const PUBLIC_URL = process.env.SITE_URL || "https://db-nds-shop.fr";
 app.use("/*", cors());
 
 app.get("/", (c) => c.text("NDS-Shop API is running"));
+
+// Médias et exports générés (icônes, jaquettes, QR, UniStore). Monté avant le
+// limiteur : une page de catalogue déclenche beaucoup de requêtes d'images.
+app.route("/api/v1/assets", createAssetRoutes());
 
 // Garde-fou global généreux (les gros téléchargements restent possibles).
 app.use("/api/*", createRateLimiter({ windowMs: 60 * 1000, max: 600 }));

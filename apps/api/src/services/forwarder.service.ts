@@ -112,7 +112,7 @@ export async function processGameIcon(
   mkdirSync(iconsDir, { recursive: true });
   writeFileSync(iconPath, iconBuffer);
 
-  const iconUrl = `${publicBaseUrl.replace(/\/+$/, "")}/assets/images/icons/${iconFileName}`;
+  const iconUrl = `${publicBaseUrl.replace(/\/+$/, "")}/api/v1/assets/icons/${iconFileName}`;
 
   await prisma.game.update({
     where: { id: gameId },
