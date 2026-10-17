@@ -60,6 +60,7 @@ Servie par `apps/api` sous le préfixe `/api` :
 | `GET /v1/entries/:id` | une entrée (id, `titleId` ou slug) |
 | `GET /v1/search?q=&limit=` | recherche |
 | `GET /v1/download/:file` | ROM ou forwarder, support du `Range` |
+| `GET /v1/assets/{icons,boxart,screenshots,qr,unistore,docs}/…` | médias et exports générés |
 | `POST /api/build/unistore` | lance la génération des exports |
 | `GET /api/build/status` | état de la génération |
 
