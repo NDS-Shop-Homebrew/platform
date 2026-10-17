@@ -13,6 +13,7 @@ import GameCard from "../components/GameCard";
 import SafeImg from "../components/SafeImg";
 import { usePageMeta } from "../hooks/usePageMeta";
 import { fetchGames } from "../lib/catalog";
+import { API_BASE_URL } from "../config";
 
 interface Game {
   fileName: string;
@@ -58,7 +59,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/v1/stats")
+    fetch(`${API_BASE_URL}/v1/stats`)
       .then((r) => (r.ok ? r.json() : null))
       .then(setStats)
       .catch(() => {});

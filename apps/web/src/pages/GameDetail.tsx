@@ -25,6 +25,7 @@ import SafeImg from "../components/SafeImg";
 import { usePageMeta } from "../hooks/usePageMeta";
 import { useFavorites } from "../hooks/useFavorites";
 import { fetchGames } from "../lib/catalog";
+import { API_BASE_URL } from "../config";
 
 interface DownloadItem {
   size: number;
@@ -95,14 +96,14 @@ export default function GameDetail() {
       setNdsdb(null);
       return;
     }
-    fetch(`/api/v1/ndsdb/metadata/${game.titleId}`)
+    fetch(`${API_BASE_URL}/v1/ndsdb/metadata/${game.titleId}`)
       .then((r) => (r.ok ? r.json() : null))
       .then(setNdsdb);
   }, [game?.titleId]);
 
   useEffect(() => {
     if (!game) return;
-    fetch("/api/v1/stats")
+    fetch(`${API_BASE_URL}/v1/stats`)
       .then((r) => (r.ok ? r.json() : null))
       .then((s) => setDlCount(s?.downloads?.byGame?.[game.fileName] ?? null))
       .catch((e) => {
