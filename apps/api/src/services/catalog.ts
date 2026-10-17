@@ -114,8 +114,8 @@ export function toCatalogEntry(game: any, options: { publicUrl?: string } = {}):
     boxart: normalizeUrl(game.boxartUrl, publicUrl),
     updated: game.updatedAt instanceof Date ? game.updatedAt.toISOString() : String(game.updatedAt ?? ""),
     downloads,
-    screenshots: (game.screenshots ?? []).map((s: any) => ({
-      description: "Screenshot",
+    screenshots: (game.screenshots ?? []).map((s: any, index: number) => ({
+      description: index === 0 ? "Boxart" : "Screenshot",
       url: normalizeUrl(s.url, publicUrl),
     })),
     scripts: (game.scripts ?? []).map((s: any) => ({ type: s.type, file: s.file, output: s.output })),
