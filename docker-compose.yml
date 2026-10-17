@@ -12,6 +12,8 @@ services:
       - STORAGE_PATH=/app/storage
       - ROMS_PATH=/app/storage/roms/nds
       - FORWARDER_PATH=/app/storage/forwarder
+      - ICONS_PATH=/app/storage/icons
+      - SCREENSHOTS_PATH=/app/storage/screenshots
       - DOCS_DIR=/app/storage/docs
       - NDSDB_PATH=/app/storage/ndsdb/base
       - SESSION_SECRET=${SESSION_SECRET}
