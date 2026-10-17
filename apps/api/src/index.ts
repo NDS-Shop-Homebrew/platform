@@ -8,6 +8,10 @@ import { PrismaClient } from "@nds-shop-homebrew/prisma";
 import { convertRomToCia } from "./services/forwarder.service.js";
 import { defaultOutDir, generateCatalog } from "./scripts/generate.js";
 import { createCatalogRoutes } from "./routes/catalog.js";
+import { createStorefrontRoutes } from "./routes/storefront.js";
+import { createAuthRoutes } from "./routes/auth.js";
+import { createNdsdbRoutes } from "./routes/ndsdb.js";
+import { createRateLimiter } from "./lib/rateLimit.js";
 
 const app = new Hono();
 const prisma = new PrismaClient();
@@ -18,9 +22,21 @@ app.use("/*", cors());
 
 app.get("/", (c) => c.text("NDS-Shop API is running"));
 
+// Garde-fou global généreux (les gros téléchargements restent possibles).
+app.use("/api/*", createRateLimiter({ windowMs: 60 * 1000, max: 600 }));
+
 // API console (catalogue, recherche, téléchargement) — consommée par le web et
 // par l'application 3DS/DSi.
 app.route("/api/v1", createCatalogRoutes(prisma));
+
+// API publique du site : stats, demandes, favoris, équipe, Discord.
+app.route("/api/v1", createStorefrontRoutes(prisma));
+
+// Authentification Discord (OAuth2) du site.
+app.route("/api/v1/auth", createAuthRoutes());
+
+// Base de métadonnées NDS par serial.
+app.route("/api/v1/ndsdb", createNdsdbRoutes());
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Génération du catalogue (UniStore, jeux, QR, db.txt)

@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { etagFor, toCatalogEntry, webName } from "../services/catalog.js";
+import { clientIp } from "../lib/session.js";
 
 const INCLUDE = {
   screenshots: { orderBy: { order: "asc" as const } },
@@ -141,6 +142,18 @@ export function createCatalogRoutes(prisma: PrismaClient) {
 
     const filePath = resolveDownloadPath(filename);
     if (!filePath) return c.json({ error: "Fichier introuvable" }, 404);
+
+    // Journalise le téléchargement (au mieux : ne bloque pas l'envoi).
+    void prisma.downloadLog
+      .create({
+        data: {
+          game: filename,
+          title: c.req.query("title") || null,
+          userAgent: c.req.header("user-agent") || "unknown",
+          ip: clientIp(c),
+        },
+      })
+      .catch((err) => console.error("trackDownload:", err));
 
     const stat = fs.statSync(filePath);
     const headers: Record<string, string> = {
