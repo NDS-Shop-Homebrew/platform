@@ -3,10 +3,10 @@ import fs from "fs";
 import path from "path";
 import prisma from "../lib/prisma.ts";
 import { requireAdmin, requireAuth } from "../middleware/auth.ts";
+import { webFileName } from "../lib/slug.ts";
 
 const router = express.Router();
 
-const GAMES_PATH = process.env.GAMES_PATH || "/srv/nds-shop/db/source/apps";
 const FORWARDER_PATH =
   process.env.FORWARDER_PATH || "/srv/nds-shop/db/frontend/public/forwarder";
 const SCREENSHOTS_PATH =
@@ -31,12 +31,38 @@ const discordApi = async (path: string) => {
   return r.json();
 };
 
-const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const safeArray = (value?: string | null): string[] => {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
 
-// Nombre de téléchargements .nds / .cia depuis le log nginx (derniers N jours)
-function downloadCounts(days = 30) {
+function countFiles(dir: string, ext: string): number {
+  try {
+    return fs.readdirSync(dir).filter((f) => f.endsWith(ext)).length;
+  } catch {
+    return 0;
+  }
+}
+
+function countDirs(dir: string): number {
+  try {
+    return fs.readdirSync(dir).filter((d) => fs.statSync(path.join(dir, d)).isDirectory()).length;
+  } catch {
+    return 0;
+  }
+}
+
+// Téléchargements .nds / .cia sur N jours, depuis la table DownloadLog (source
+// de vérité : c'est l'API qui journalise les téléchargements).
+async function downloadCounts(days = 30) {
   const pad = (n: number) => String(n).padStart(2, "0");
   const dateLabel = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
   const counts = {
     total: 0, today: 0, nds: 0, cia: 0, byGame: {} as Record<string, number>, last7: [0,0,0,0,0,0,0],
     last30: Array.from({ length: days }, (_, i) => {
@@ -45,121 +71,105 @@ function downloadCounts(days = 30) {
       return { date: dateLabel(d), total: 0, nds: 0, cia: 0 };
     }),
   };
-  const cutoff = Date.now() / 1000 - days * 86400;
-  const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 1000;
-  const todayStart = dayStart(new Date());
-  // chemins de log candidats — on fusionne tous ceux qui existent
-  const logPaths = [
-    process.env.NGINX_LOG,
-    "/var/log/nginx/access.log",
-    "/var/log/nginx/db-nds-shop.access.log",
-    "/srv/nds-shop/logs/access.log",
-  ].filter(Boolean) as string[];
 
-  const RE = /\[(\d{2})\/(\w{3})\/(\d{4}):(\d{2}):(\d{2}):(\d{2})[^\]]*\].*?"GET (\S+\.(?:nds|cia))/;
-  for (const logPath of logPaths) {
-    if (!fs.existsSync(logPath)) continue;
-    try {
-      const lines = fs.readFileSync(logPath, "utf8").split("\n");
-      for (const line of lines) {
-        // ligne nginx: IP - - [18/Sep/2026:14:00:00 +0200] "GET /games/xxx.nds HTTP/1.1" 200 ...
-        const m = line.match(RE);
-        if (!m) continue;
-        const mon = MONTHS.indexOf(m[2]);
-        if (mon < 0) continue;
-        const ts = new Date(Number(m[3]), mon, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6])).getTime() / 1000;
-        if (isNaN(ts) || ts < cutoff) continue;
-        const file = decodeURIComponent(m[7].replace(/^\/games\//, ""));
-        counts.total++;
-        if (ts >= todayStart) counts.today++;
-        if (file.endsWith(".nds")) counts.nds++;
-        else counts.cia++;
-        const game = file.split("/").pop() || "?";
-        counts.byGame[game] = (counts.byGame[game] || 0) + 1;
-        // série quotidienne 30 jours
-        const dayIdx = Math.floor((todayStart - ts) / 86400);
-        if (dayIdx >= 0 && dayIdx < days) {
-          const slot = counts.last30[days - 1 - dayIdx];
-          slot.total++;
-          if (file.endsWith(".nds")) slot.nds++;
-          else slot.cia++;
-        }
-        // historique 7 jours
-        for (let i = 0; i < 7; i++) {
-          const start = todayStart - i * 86400;
-          if (ts >= start) { counts.last7[i]++; break; }
-        }
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const since = new Date(todayStart.getTime() - (days - 1) * 86400000);
+
+  const rows = await prisma.downloadLog.findMany({
+    where: { createdAt: { gte: since } },
+    select: { game: true, createdAt: true },
+  });
+
+  for (const row of rows) {
+    const file = row.game || "";
+    const isNds = file.toLowerCase().endsWith(".nds");
+    const isCia = file.toLowerCase().endsWith(".cia");
+
+    counts.total++;
+    if (row.createdAt >= todayStart) counts.today++;
+    if (isNds) counts.nds++;
+    else if (isCia) counts.cia++;
+
+    const name = file.split("/").pop() || "?";
+    counts.byGame[name] = (counts.byGame[name] || 0) + 1;
+
+    for (let i = 0; i < 7; i++) {
+      if (row.createdAt.getTime() >= todayStart.getTime() - i * 86400000) {
+        counts.last7[i]++;
+        break;
       }
-    } catch {}
+    }
+
+    // Écart en jours calendaires (0 = aujourd'hui, 1 = hier, …).
+    const rowDay = new Date(row.createdAt.getFullYear(), row.createdAt.getMonth(), row.createdAt.getDate());
+    const dayIdx = Math.round((todayStart.getTime() - rowDay.getTime()) / 86400000);
+    if (dayIdx >= 0 && dayIdx < days) {
+      const slot = counts.last30[days - 1 - dayIdx];
+      slot.total++;
+      if (isNds) slot.nds++;
+      else if (isCia) slot.cia++;
+    }
   }
+
   return counts;
 }
 
 // GET /api/admin/stats — dashboard complet
 router.get("/stats", requireAuth, async (_req, res) => {
   try {
-    const [users, games, forwarders, screenshots, roms, buildLog, userRows] = await Promise.all([
+    const [users, forwarders, screenshots, roms, buildLog, userRows, gameRows, downloads] = await Promise.all([
       prisma.user.count(),
-      fs.existsSync(GAMES_PATH)
-        ? fs.readdirSync(GAMES_PATH).filter((f) => f.endsWith(".json")).length
-        : 0,
-      fs.existsSync(FORWARDER_PATH)
-        ? fs.readdirSync(FORWARDER_PATH).filter((f) => f.endsWith(".cia")).length
-        : 0,
-      fs.existsSync(SCREENSHOTS_PATH)
-        ? fs.readdirSync(SCREENSHOTS_PATH).filter((d) => fs.statSync(path.join(SCREENSHOTS_PATH, d)).isDirectory()).length
-        : 0,
-      fs.existsSync(ROMS_PATH)
-        ? fs.readdirSync(ROMS_PATH).filter((f) => f.endsWith(".nds")).length
-        : 0,
+      Promise.resolve(countFiles(FORWARDER_PATH, ".cia")),
+      Promise.resolve(countDirs(SCREENSHOTS_PATH)),
+      Promise.resolve(countFiles(ROMS_PATH, ".nds")),
       fs.existsSync(BUILD_LOG) ? fs.readFileSync(BUILD_LOG, "utf8") : "",
       prisma.user.findMany({ select: { createdAt: true } }),
+      prisma.game.findMany({
+        include: { downloads: true, screenshots: true },
+        orderBy: { updatedAt: "desc" },
+      }),
+      downloadCounts(30),
     ]);
 
-    // Jeux incomplets : manque ROM, icône, boxart, titleId ou screenshots
+    const games = gameRows.length;
+
+    // Jeux incomplets : manque ROM, icône ou boxart
     let incomplete = 0, noRom = 0, noIcon = 0, noBoxart = 0;
     const incompleteGames: { title: string; fileName: string; noRom: boolean; noIcon: boolean; noBoxart: boolean }[] = [];
-    let recentGames: { title: string; updated: string }[] = [];
     const titleByRom: Record<string, string> = {};
     const versionCounts: Record<string, number> = {};
     const systemCounts: Record<string, number> = {};
     const categoryCounts: Record<string, number> = {};
     const gamesByMonth: Record<string, number> = {};
-    if (fs.existsSync(GAMES_PATH)) {
-      const files = fs.readdirSync(GAMES_PATH).filter((f) => f.endsWith(".json"));
-      const all: { f: string; g: any }[] = [];
-      for (const f of files) {
-        try {
-          all.push({ f, g: JSON.parse(fs.readFileSync(path.join(GAMES_PATH, f), "utf-8")) });
-        } catch {}
+
+    for (const g of gameRows) {
+      const hasRom = g.downloads.some((d) => /\.nds$/i.test(d.filename));
+      const hasIcon = !!g.iconUrl;
+      const hasBoxart = g.screenshots.length > 0;
+
+      if (!hasRom) noRom++;
+      if (!hasIcon) noIcon++;
+      if (!hasBoxart) noBoxart++;
+      if (!hasRom || !hasIcon || !hasBoxart) {
+        incomplete++;
+        incompleteGames.push({ title: g.title, fileName: webFileName(g.title), noRom: !hasRom, noIcon: !hasIcon, noBoxart: !hasBoxart });
       }
-      recentGames = all
-        .map(({ g }) => ({ title: g.title || "?", updated: g.updated || "" }))
-        .sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))
-        .slice(0, 8);
-      for (const { f, g } of all) {
-        const hasRom = Object.keys(g.downloads || {}).some((k: string) => k.endsWith(".nds"));
-        const hasIcon = !!g.icon;
-        const hasBoxart = (g.screenshots || []).some((s: any) => s.description === "Boxart");
-        const missing = { title: g.title || "?", fileName: f, noRom: !hasRom, noIcon: !hasIcon, noBoxart: !hasBoxart };
-        if (!hasRom) noRom++;
-        if (!hasIcon) noIcon++;
-        if (!hasBoxart) noBoxart++;
-        if (missing.noRom || missing.noIcon || missing.noBoxart) {
-          incomplete++;
-          incompleteGames.push(missing);
-        }
-        for (const k of Object.keys(g.downloads || {})) {
-          titleByRom[k.split("/").pop() || k] = g.title || "?";
-        }
-        const ver = g.version || "?";
-        versionCounts[ver] = (versionCounts[ver] || 0) + 1;
-        for (const s of g.systems || []) systemCounts[s] = (systemCounts[s] || 0) + 1;
-        for (const c of g.categories || []) categoryCounts[c] = (categoryCounts[c] || 0) + 1;
-        const m = (g.updated || "").slice(0, 7);
-        if (m) gamesByMonth[m] = (gamesByMonth[m] || 0) + 1;
+
+      for (const d of g.downloads) {
+        titleByRom[d.filename.split("/").pop() || d.filename] = g.title;
       }
+      const ver = g.version || "?";
+      versionCounts[ver] = (versionCounts[ver] || 0) + 1;
+      for (const s of safeArray(g.systems)) systemCounts[s] = (systemCounts[s] || 0) + 1;
+      for (const c of safeArray(g.categories)) categoryCounts[c] = (categoryCounts[c] || 0) + 1;
+      const m = g.updatedAt.toISOString().slice(0, 7);
+      gamesByMonth[m] = (gamesByMonth[m] || 0) + 1;
     }
+
+    const recentGames = gameRows
+      .slice(0, 8)
+      .map((g) => ({ title: g.title, updated: g.updatedAt.toISOString() }));
 
     const usersByMonth: Record<string, number> = {};
     for (const u of userRows) {
@@ -167,7 +177,6 @@ router.get("/stats", requireAuth, async (_req, res) => {
       usersByMonth[m] = (usersByMonth[m] || 0) + 1;
     }
 
-    const downloads = downloadCounts(30);
     const byGame: Record<string, number> = {};
     for (const [file, n] of Object.entries(downloads.byGame)) {
       const title = titleByRom[file] || file;
@@ -197,7 +206,7 @@ router.get("/stats", requireAuth, async (_req, res) => {
       noBoxart,
       incompleteGames,
       recentGames,
-      downloads: downloadCounts(30),
+      downloads,
       topGames,
       versionCounts,
       systemCounts,
