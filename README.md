@@ -63,6 +63,21 @@ Servie par `apps/api` sous le préfixe `/api` :
 | `POST /api/build/unistore` | lance la génération des exports |
 | `GET /api/build/status` | état de la génération |
 
+### Site public
+
+| Endpoint | Rôle |
+|---|---|
+| `GET /v1/stats` | statistiques (jeux, systèmes, téléchargements) |
+| `GET /v1/requests` | demandes de jeux et votes |
+| `POST /v1/requests/:id/vote` | vote (session requise) |
+| `POST /v1/request` | nouvelle demande de jeu |
+| `GET /v1/favorites` / `PUT /v1/favorites` | favoris synchronisés (session requise) |
+| `GET /v1/team` | membres de l'équipe |
+| `GET /v1/discord-user/:id`, `/v1/discord-presence/:id`, `/v1/discord-guild` | données Discord |
+| `GET /v1/auth/discord` → `/v1/auth/discord/callback` | connexion Discord (OAuth2) |
+| `GET /v1/auth/me`, `POST /v1/auth/logout` | session du site |
+| `GET /v1/ndsdb/...` | métadonnées NDS par serial (`NDSDB_PATH`) |
+
 ## Génération des exports
 
 ```bash
