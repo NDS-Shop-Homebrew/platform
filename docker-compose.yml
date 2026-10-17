@@ -10,6 +10,16 @@ services:
       - DATABASE_URL=${DATABASE_URL}
       - SITE_URL=${SITE_URL:-https://db-nds-shop.fr}
       - STORAGE_PATH=/app/storage
+      - ROMS_PATH=/app/storage/roms/nds
+      - FORWARDER_PATH=/app/storage/forwarder
+      - DOCS_DIR=/app/storage/docs
+      - NDSDB_PATH=/app/storage/ndsdb/base
+      - SESSION_SECRET=${SESSION_SECRET}
+      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN:-}
+      - DISCORD_GUILD_ID=${DISCORD_GUILD_ID:-}
+      - DISCORD_FORUM_CHANNEL=${DISCORD_FORUM_CHANNEL:-game-requests}
+      - DISCORD_OAUTH_CLIENT_ID=${DISCORD_OAUTH_CLIENT_ID:-}
+      - DISCORD_OAUTH_CLIENT_SECRET=${DISCORD_OAUTH_CLIENT_SECRET:-}
     volumes:
       - rom_storage:/app/storage
     ports:
@@ -25,8 +35,18 @@ services:
       - PORT=4000
       - DATABASE_URL=${DATABASE_URL}
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
+      - BETTER_AUTH_URL=${ADMIN_URL:-https://admin.db-nds-shop.fr}
+      - SITE_URL=${SITE_URL:-https://db-nds-shop.fr}
       - NDSDB_BASE=http://api:3000
       - STORAGE_PATH=/app/storage
+      - ICONS_PATH=/app/storage/icons
+      - SCREENSHOTS_PATH=/app/storage/screenshots
+      - ROMS_PATH=/app/storage/roms/nds
+      - FORWARDER_PATH=/app/storage/forwarder
+      - NDSDB_PATH=/app/storage/ndsdb/base
+      - TEAM_MEMBERS_FILE=/app/storage/team-members.json
+      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN:-}
+      - DISCORD_GUILD_ID=${DISCORD_GUILD_ID:-}
     volumes:
       - rom_storage:/app/storage
     ports:
