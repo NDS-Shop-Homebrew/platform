@@ -1,39 +1,28 @@
-import { generateGamesJson, generateMdFiles, updateScreenshotsFromDisk, generateDsiDbTxt } from './build.js';
-import { generateFullBuild } from './generate-full.js';
-import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
+import path from "node:path";
+import { defaultOutDir, generateCatalog } from "./generate.js";
+import { syncScreenshotsFromDisk } from "./sync-screenshots.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const docsDir = resolve(__dirname, '..', '..', '..', 'db-nds-shop', 'frontend', 'public');
-
-const command = process.argv[2];
+const command = process.argv[2] || "build";
+const outDir = process.env.DOCS_DIR || defaultOutDir();
 
 async function main() {
   switch (command) {
-    case 'generate:md':
-      await generateMdFiles(docsDir);
+    case "sync:screenshots":
+      await syncScreenshotsFromDisk(path.join(outDir, "assets", "images", "screenshots"));
       break;
-    case 'generate:games':
-      await generateGamesJson(resolve(docsDir, 'games.json'));
+    case "build:priority":
+      await generateCatalog({ outDir, priorityOnly: true });
       break;
-    case 'update:screenshots':
-      await updateScreenshotsFromDisk(resolve(docsDir, 'assets', 'images', 'screenshots'));
-      break;
-    case 'generate:dbtxt':
-      await generateDsiDbTxt(resolve(docsDir, 'db.txt'));
-      break;
-    case 'build':
+    case "build":
     default:
-      await generateFullBuild(docsDir);
-      await generateMdFiles(docsDir);
+      await generateCatalog({ outDir });
       break;
   }
-  process.exit(0);
 }
 
-main().catch(e => {
-  console.error(e);
-  process.exit(1);
-});
+main()
+  .then(() => process.exit(0))
+  .catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });

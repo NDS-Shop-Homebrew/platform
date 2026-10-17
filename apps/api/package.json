@@ -4,8 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/index.ts",
-    "build": "tsc && tsc-alias",
-    "generate:full": "tsx --env-file=.env src/scripts/cli.ts build",
+    "build": "npm run clean && tsc && tsc-alias",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "generate": "tsx --env-file=.env src/scripts/generate.ts",
+    "generate:priority": "tsx --env-file=.env src/scripts/generate.ts --priority",
+    "sync:screenshots": "tsx --env-file=.env src/scripts/sync-screenshots.ts",
     "start": "node --env-file=.env dist/index.js",
     "typecheck": "tsc --noEmit"
   },
@@ -14,10 +17,12 @@
     "@nds-shop-homebrew/prisma": "^1.0.0",
     "gray-matter": "^4.0.3",
     "hono": "^4.7.2",
+    "qrcode": "^1.5.4",
     "zod": "^3.24.2"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
+    "@types/qrcode": "^1.5.6",
     "tsc-alias": "^1.8.13",
     "tsx": "^4.23.12",
     "typescript": "^5.9.2"

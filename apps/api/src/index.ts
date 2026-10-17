@@ -4,16 +4,12 @@ import { cors } from "hono/cors";
 import path from "node:path";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { spawn } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@nds-shop-homebrew/prisma";
 import { convertRomToCia } from "./services/forwarder.service.js";
+import { defaultOutDir, generateCatalog } from "./scripts/generate.js";
 
 const app = new Hono();
 const prisma = new PrismaClient();
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const PUBLIC_URL = process.env.SITE_URL || "https://db-nds-shop.fr";
 
@@ -22,48 +18,72 @@ app.use("/*", cors());
 app.get("/", (c) => c.text("NDS-Shop API is running"));
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Build UniStore & Store Datasets
+// Génération du catalogue (UniStore, jeux, QR, db.txt)
 // ─────────────────────────────────────────────────────────────────────────────
 
 let isBuildingUnistore = false;
+const buildState: {
+  running: boolean;
+  status: "none" | "running" | "success" | "failed";
+  log: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+} = {
+  running: false,
+  status: "none",
+  log: "",
+  startedAt: null,
+  finishedAt: null,
+};
 
 app.post("/api/build/unistore", async (c) => {
   if (isBuildingUnistore) {
-    return c.json({ error: "Un build UniStore est déjà en cours d'exécution." }, 409);
+    return c.json({ error: "Une génération de catalogue est déjà en cours." }, 409);
   }
 
   isBuildingUnistore = true;
-  console.log("\n🚀 [API] Déclenchement de la génération UniStore & Datasets...");
+  buildState.running = true;
+  buildState.status = "running";
+  buildState.log = "";
+  buildState.startedAt = new Date().toISOString();
+  buildState.finishedAt = null;
 
-  const scriptPath = path.resolve(__dirname, "scripts", "generate-full.ts");
-  const isWindows = process.platform === "win32";
-  const npxCmd = isWindows ? "npx.cmd" : "npx";
+  const append = (message: string) => {
+    buildState.log += `${message}\n`;
+  };
 
-  const buildProcess = spawn(npxCmd, ["tsx", scriptPath], {
-    cwd: path.resolve(__dirname, ".."),
-    stdio: "inherit",
-    shell: true,
-  });
+  generateCatalog({
+    outDir: process.env.DOCS_DIR || defaultOutDir(),
+    client: prisma,
+    onLog: append,
+  })
+    .then(() => {
+      buildState.status = "success";
+      append("Génération du catalogue terminée.");
+    })
+    .catch((error) => {
+      buildState.status = "failed";
+      append(`Échec : ${error instanceof Error ? error.message : String(error)}`);
+      console.error("[API] Échec de la génération du catalogue :", error);
+    })
+    .finally(() => {
+      isBuildingUnistore = false;
+      buildState.running = false;
+      buildState.finishedAt = new Date().toISOString();
+    });
 
-  buildProcess.on("close", (code) => {
-    isBuildingUnistore = false;
-    if (code === 0) {
-      console.log("✨ [API] UniStore, db.txt et JSON générés avec succès.");
-    } else {
-      console.error(`❌ [API] Échec de la génération UniStore (code ${code}).`);
-    }
-  });
-
-  buildProcess.on("error", (err) => {
-    isBuildingUnistore = false;
-    console.error("❌ [API] Erreur process UniStore:", err);
-  });
-
-  return c.json({
-    success: true,
-    message: "Génération UniStore lancée en tâche de fond sur l'API.",
-  });
+  return c.json({ success: true, message: "Génération du catalogue lancée en tâche de fond." });
 });
+
+app.get("/api/build/status", (c) =>
+  c.json({
+    running: buildState.running,
+    status: buildState.status,
+    log: buildState.log.slice(-20000),
+    startedAt: buildState.startedAt,
+    finishedAt: buildState.finishedAt,
+  }),
+);
 
 app.get("/api/games", async (c) => {
   try {
