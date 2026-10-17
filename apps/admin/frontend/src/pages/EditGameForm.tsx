@@ -40,6 +40,7 @@ interface Game {
   icon: string;
   version: string;
   updated: string;
+  fileName?: string;
 }
 
 const availableCategories = ["game", "homebrew", "emulator"];
@@ -139,10 +140,11 @@ export default function EditGameForm() {
         const games: Game[] = await res.json();
         const g = games.find(
           (game) =>
-            `${game.title
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, "-")
-              .replace(/^-+|-+$/g, "")}.json` === fileName,
+            (game.fileName ||
+              `${game.title
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "")}.json`) === fileName,
         );
         if (g) {
           setGame(g);

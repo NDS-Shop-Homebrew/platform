@@ -1,21 +1,15 @@
 import express from "express";
 import fs from "fs";
 import path from "path";
-import { execFileSync } from "child_process";
 import { requireAdmin } from "../middleware/auth.ts";
 import prisma from "../lib/prisma.ts";
 import { upsertNdsdbEntry } from "../lib/ndsdb.ts";
+import { webFileName, webName } from "../lib/slug.ts";
 
 const router = express.Router();
-const GAMES_PATH = process.env.GAMES_PATH!;
-const GIT_REPO_PATH = process.env.GIT_REPO_PATH || "";
 
-const FILENAME_RE = /^[\w.-]+\.json$/;
-const isValidFilename = (name: string) =>
-  FILENAME_RE.test(name) && !name.includes("..");
-
-const formatDate = () =>
-  new Date().toISOString().replace(/\.\d{3}Z$/, "+02:00");
+const SITE_URL = (process.env.SITE_URL || "https://db-nds-shop.fr").replace(/\/+$/, "");
+const API_BASE = (process.env.NDSDB_BASE || "http://localhost:3000").replace(/\/+$/, "");
 
 // Même normalisation que le frontend (RequestGame.tsx) pour matcher les demandes
 const normTitle = (s: string) =>
@@ -60,140 +54,216 @@ async function purgeRequests(title: string) {
   }
 }
 
+// Scripts d'installation pour la console (télécharge ROM + forwarder, installe).
 const generateScripts = (downloads: any, screenshots: any[] = []) => {
   const scripts: Record<string, any[]> = {};
-  Object.keys(downloads)
+  Object.keys(downloads || {})
     .filter((name) => name.endsWith(".nds"))
     .forEach((ndsName) => {
-      const script: any[] = [];
       const boxart =
-        screenshots.find((s) => s.url.includes("/boxart/")) ||
-        screenshots[screenshots.length - 1];
-      script.push({
-        type: "downloadFile",
-        file: boxart
-          ? boxart.url
-          : `https://db-nds-shop.fr/assets/images/boxart/${encodeURIComponent(ndsName)}.png`,
-        output: `/_nds/TwiLightMenu/boxart/${ndsName}.png`,
-      });
-      script.push({
-        type: "downloadFile",
-        file: `https://db-nds-shop.fr/games/${encodeURIComponent(ndsName)}`,
-        output: `/roms/nds/${ndsName}`,
-      });
-
+        screenshots.find((s) => s.url.includes("/boxart/")) || screenshots[screenshots.length - 1];
       const ciaName = ndsName.replace(/\.nds$/i, ".cia");
-      script.push({
-        type: "downloadFile",
-        file: `https://db-nds-shop.fr/forwarder/${encodeURIComponent(ciaName)}`,
-        output: `/${ciaName}`,
-      });
-      script.push({ type: "installCia", file: `/${ciaName}` });
-      script.push({ type: "deleteFile", file: `/${ciaName}` });
-      scripts[ndsName] = script;
+      scripts[ndsName] = [
+        {
+          type: "downloadFile",
+          file: boxart ? boxart.url : `${SITE_URL}/assets/images/boxart/${encodeURIComponent(ndsName)}.png`,
+          output: `/_nds/TwiLightMenu/boxart/${ndsName}.png`,
+        },
+        {
+          type: "downloadFile",
+          file: `${SITE_URL}/api/v1/download/${encodeURIComponent(ndsName)}`,
+          output: `/roms/nds/${ndsName}`,
+        },
+        {
+          type: "downloadFile",
+          file: `${SITE_URL}/forwarder/${encodeURIComponent(ciaName)}`,
+          output: `/${ciaName}`,
+        },
+        { type: "installCia", file: `/${ciaName}` },
+        { type: "deleteFile", file: `/${ciaName}` },
+      ];
     });
   return scripts;
 };
 
-const findExistingByTitleId = (titleId?: string) => {
-  if (!titleId) return null;
-  const files = fs.readdirSync(GAMES_PATH).filter((f) => f.endsWith(".json"));
-  for (const file of files) {
+const safeArray = (value?: string | null): string[] => {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Taille locale d'un fichier (ROM ou forwarder), si présente sur le disque. */
+function localSize(filename: string): number | null {
+  const dirs = [
+    process.env.ROMS_PATH,
+    process.env.FORWARDER_PATH,
+    process.env.STORAGE_PATH ? path.join(process.env.STORAGE_PATH, "roms") : null,
+  ].filter(Boolean) as string[];
+  for (const dir of dirs) {
+    const candidate = path.join(dir, filename);
     try {
-      const g = JSON.parse(fs.readFileSync(path.join(GAMES_PATH, file), "utf-8"));
-      if (g.titleId === titleId) return { file, game: g };
-    } catch {}
+      if (fs.existsSync(candidate)) return fs.statSync(candidate).size;
+    } catch {
+      // ignore
+    }
   }
   return null;
+}
+
+const INCLUDE = {
+  downloads: true,
+  screenshots: { orderBy: { order: "asc" as const } },
+  scripts: true,
 };
 
-const gitPush = (message: string) => {
-  if (!GIT_REPO_PATH) return;
-  const repo = GIT_REPO_PATH;
-  execFileSync("git", ["add", "-A"], { cwd: repo });
-  try {
-    execFileSync("git", ["commit", "-m", message], { cwd: repo, stdio: "pipe" });
-  } catch (err: any) {
-    const out = String(err?.stdout || err?.stderr || err?.message || "");
-    if (!/nothing to commit|working tree clean/i.test(out)) throw err;
-  }
-  execFileSync("git", ["push"], { cwd: repo, stdio: "pipe" });
-};
+/** Sérialise un jeu de la base vers le format attendu par l'admin. */
+function serialize(game: any) {
+  return {
+    title: game.title,
+    titleId: game.titleId || "",
+    author: game.author || "",
+    developer: game.developer || "",
+    publisher: game.publisher || "",
+    version: game.version || "",
+    description: game.descriptionMd || "",
+    genres: safeArray(game.genres),
+    categories: safeArray(game.categories),
+    systems: safeArray(game.systems),
+    downloads: Object.fromEntries(game.downloads.map((d: any) => [d.filename, { url: d.url }])),
+    screenshots: game.screenshots.map((s: any, index: number) => ({
+      url: s.url,
+      description: index === 0 ? "Boxart" : "Screenshot",
+    })),
+    icon: game.iconUrl || "",
+    updated: game.updatedAt.toISOString(),
+    fileName: webFileName(game.title),
+  };
+}
 
-router.get("/", (req, res) => {
+function scalarData(body: any) {
+  return {
+    title: String(body.title || "").trim(),
+    author: body.author || null,
+    developer: body.developer || null,
+    publisher: body.publisher || null,
+    version: body.version || null,
+    descriptionMd: body.description || null,
+    systems: JSON.stringify(body.systems?.length ? body.systems : ["DS"]),
+    genres: JSON.stringify(body.genres || []),
+    categories: JSON.stringify(body.categories?.length ? body.categories : ["game"]),
+    iconUrl: body.icon || null,
+  };
+}
+
+const downloadsCreate = (downloads: any) =>
+  Object.entries(downloads || {}).map(([filename, value]: [string, any]) => ({
+    filename,
+    url: value.url,
+    size: localSize(filename),
+    type: (filename.split(".").pop() || "").toLowerCase() || null,
+  }));
+
+const screenshotsCreate = (screenshots: any[]) =>
+  (screenshots || []).map((s, order) => ({ url: s.url, order }));
+
+const scriptsCreate = (scripts: Record<string, any[]>) =>
+  Object.entries(scripts).flatMap(([name, list]) =>
+    list.map((s) => ({ name, type: s.type, file: s.file, output: s.output ?? null })),
+  );
+
+/** Déclenche la génération des exports côté API (non bloquant). */
+function triggerGeneration() {
+  fetch(`${API_BASE}/api/build/unistore`, { method: "POST" })
+    .then(async (response) => {
+      if (!response.ok) console.error("Génération: HTTP", response.status, await response.text());
+      else console.log("Génération des exports déclenchée");
+    })
+    .catch((err) => console.error("Génération injoignable:", err.message));
+}
+
+// GET /api/games — liste des jeux
+router.get("/", async (_req, res) => {
   try {
-    const files = fs.readdirSync(GAMES_PATH).filter((f) => f.endsWith(".json"));
-    const games = files.map((file) =>
-      JSON.parse(fs.readFileSync(path.join(GAMES_PATH, file), "utf-8")),
-    );
-    res.json(games);
+    const games = await prisma.game.findMany({ include: INCLUDE, orderBy: { title: "asc" } });
+    res.json(games.map(serialize));
   } catch (err) {
+    console.error("Lecture des jeux:", err);
     res.status(500).json({ error: "Erreur lors de la lecture des jeux" });
   }
 });
 
+// POST /api/games — création
 router.post("/", requireAdmin, async (req, res) => {
-  const { title, titleId, downloads, screenshots } = req.body;
+  const { title, titleId, downloads, screenshots } = req.body || {};
   if (!title) return res.status(400).json({ error: "Titre requis" });
 
-  const existing = findExistingByTitleId(titleId);
-  if (existing)
-    return res.status(409).json({
-      error: "Ce jeu existe déjà",
-      fileName: existing.file,
-      game: existing.game,
+  const normalizedTitleId = titleId ? String(titleId).toUpperCase() : null;
+  if (normalizedTitleId) {
+    const existing = await prisma.game.findUnique({ where: { titleId: normalizedTitleId } });
+    if (existing) {
+      return res.status(409).json({
+        error: "Ce jeu existe déjà",
+        fileName: webFileName(existing.title),
+      });
+    }
+  }
+
+  const scripts = generateScripts(downloads || {}, screenshots || []);
+  try {
+    const game = await prisma.game.create({
+      data: {
+        ...scalarData({ ...req.body, title }),
+        titleId: normalizedTitleId,
+        downloads: { create: downloadsCreate(downloads) },
+        screenshots: { create: screenshotsCreate(screenshots) },
+        scripts: { create: scriptsCreate(scripts) },
+      },
     });
 
-  const fileName = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
-  const filePath = path.join(GAMES_PATH, fileName);
+    await upsertNdsdbEntry({ ...req.body, title });
+    await purgeRequests(title);
+    triggerGeneration();
 
-  const gameData = {
-    ...req.body,
-    updated: formatDate(),
-    scripts: generateScripts(downloads || {}, screenshots || []),
-  };
-
-  fs.writeFileSync(filePath, JSON.stringify(gameData, null, 2));
-  try {
-    gitPush(`add ${fileName}`);
-  } catch {
-    return res
-      .status(500)
-      .json({ message: "Jeu créé localement mais échec du push git", fileName });
+    res.json({ message: "Jeu créé !", fileName: webFileName(game.title) });
+  } catch (err) {
+    console.error("Création du jeu:", err);
+    res.status(500).json({ error: "Échec de la création du jeu" });
   }
-  // Fiche ndsdb pour la page détail du site (non bloquant) + purge des demandes satisfaites
-  await upsertNdsdbEntry(gameData);
-  await purgeRequests(title);
-  res.json({ message: "Jeu créé !", fileName });
 });
 
+// PUT /api/games/:filename — mise à jour (identifié par slug ou id)
 router.put("/:filename", requireAdmin, async (req, res) => {
-  const { filename } = req.params;
-  if (!isValidFilename(filename))
-    return res.status(400).json({ error: "Nom de fichier invalide" });
-  const filePath = path.join(GAMES_PATH, filename);
-  if (!fs.existsSync(filePath))
-    return res.status(404).json({ error: "Fichier non trouvé" });
+  const slug = decodeURIComponent(String(req.params.filename)).replace(/\.json$/, "");
+  const games = await prisma.game.findMany({ include: INCLUDE });
+  const game = games.find((g) => g.id === slug || webName(g.title) === slug);
+  if (!game) return res.status(404).json({ error: "Jeu non trouvé" });
 
-  const gameData = {
-    ...req.body,
-    updated: formatDate(),
-    scripts: generateScripts(
-      req.body.downloads || {},
-      req.body.screenshots || [],
-    ),
-  };
-
-  fs.writeFileSync(filePath, JSON.stringify(gameData, null, 2));
+  const scripts = generateScripts(req.body?.downloads || {}, req.body?.screenshots || []);
   try {
-    gitPush(`update ${filename}`);
-  } catch {
-    return res
-      .status(500)
-      .json({ message: "Jeu mis à jour mais échec du push git" });
+    await prisma.game.update({
+      where: { id: game.id },
+      data: {
+        ...scalarData(req.body || {}),
+        titleId: req.body?.titleId ? String(req.body.titleId).toUpperCase() : game.titleId,
+        downloads: { deleteMany: {}, create: downloadsCreate(req.body?.downloads) },
+        screenshots: { deleteMany: {}, create: screenshotsCreate(req.body?.screenshots) },
+        scripts: { deleteMany: {}, create: scriptsCreate(scripts) },
+      },
+    });
+
+    await upsertNdsdbEntry({ ...req.body, title: req.body?.title || game.title });
+    triggerGeneration();
+
+    res.json({ message: "Jeu mis à jour !" });
+  } catch (err: any) {
+    console.error("Mise à jour du jeu:", err);
+    if (err?.code === "P2002") return res.status(409).json({ error: "Ce titleId est déjà utilisé" });
+    res.status(500).json({ error: "Échec de la mise à jour du jeu" });
   }
-  await upsertNdsdbEntry(gameData);
-  res.json({ message: "Jeu mis à jour !" });
 });
 
 export default router;

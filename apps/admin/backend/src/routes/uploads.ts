@@ -5,6 +5,8 @@ import { requireAdmin } from "../middleware/auth.ts";
 
 const router = express.Router();
 
+const SITE_URL = (process.env.SITE_URL || "https://db-nds-shop.fr").replace(/\/+$/, "");
+
 router.use(requireAdmin);
 
 const PATHS = {
@@ -71,7 +73,7 @@ const upload = {
 router.post("/icon", upload.icon.single("icon"), (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Aucun fichier reçu" });
   res.json({
-    url: `https://db-nds-shop.fr/assets/images/icons/${encodeURIComponent(req.file.filename)}`,
+    url: `${SITE_URL}/assets/images/icons/${encodeURIComponent(req.file.filename)}`,
     name: req.file.filename,
   });
 });
@@ -82,7 +84,7 @@ router.post(
   (req, res) => {
     if (!req.file) return res.status(400).json({ error: "Aucun fichier reçu" });
     res.json({
-      url: `https://db-nds-shop.fr/assets/images/boxart/${encodeURIComponent(req.file.filename)}`,
+      url: `${SITE_URL}/assets/images/boxart/${encodeURIComponent(req.file.filename)}`,
       name: req.file.filename,
     });
   },
@@ -91,7 +93,7 @@ router.post(
 router.post("/nds", upload.nds.single("nds"), (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Aucun fichier reçu" });
   res.json({
-    url: `https://db-nds-shop.fr/api/v1/download/${encodeURIComponent(req.file.filename)}`,
+    url: `${SITE_URL}/api/v1/download/${encodeURIComponent(req.file.filename)}`,
     name: req.file.filename,
   });
 });
@@ -99,7 +101,7 @@ router.post("/nds", upload.nds.single("nds"), (req, res) => {
 router.post("/cia", upload.cia.single("cia"), (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Aucun fichier reçu" });
   res.json({
-    url: `https://db-nds-shop.fr/forwarder/${encodeURIComponent(req.file.filename)}`,
+    url: `${SITE_URL}/forwarder/${encodeURIComponent(req.file.filename)}`,
     name: req.file.filename,
   });
 });
