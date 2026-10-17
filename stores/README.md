@@ -1,31 +1,18 @@
-# NDS-Shop — Exports / artefacts dérivés
+# stores — artefacts générés
 
-> ⚠️ Ce dossier ne fait **pas** partie du cœur du projet. Les artefacts qu'il
-> contient (`.unistore`, atlas `.t3x`/`.tdx`, `.md`, `games.json`, `db.txt`)
-> sont des **exports dérivés** générés depuis la base de données.
+Ce dossier contient des fichiers générés à partir de la base de données. Il
+n'est pas la source de vérité.
 
-## Principe
+| Fichier | Usage |
+|---|---|
+| `_ds/*.md` | fiches Markdown avec frontmatter YAML |
+| `games.json` | catalogue pour le site web |
+| `*.unistore`, atlas `.t3x` / `.tdx` | format Universal-Updater |
+| `db.txt` | format DSi |
 
-La **base de données MySQL/MariaDB est la source de vérité unique**.
-L'application 3DS n'utilise **pas** de fichier `.unistore` : elle interroge
-directement l'API (`/v1/catalog`, `/v1/entries/:id`, `/v1/search`,
-`/v1/download/:file`).
+L'application 3DS n'utilise pas ces fichiers : elle interroge directement
+l'API. Les exports servent à la compatibilité Universal-Updater, au site web et
+à l'émulation.
 
-Les fichiers de ce dossier existent uniquement pour :
-
-1. la **compatibilité** avec Universal-Updater (`.unistore` + atlas) ;
-2. le **site web** / le SEO (`games.json`, `_ds/*.md`) ;
-3. l'émulateur / la DSi (`db.txt`).
-
-## Génération
-
-- Un **générateur unique** (intégré à `apps/api`) produit tous les artefacts
-  depuis la BDD.
-- Il est déclenché sur l'événement **« jeu publié »** depuis l'admin (queue
-  non bloquante), et incrémente la **révision** du catalogue.
-- Le frontmatter des `.md` est du **YAML valide** (généré via `gray-matter`).
-
-> À faire (Phase 3 de la refonte) : remplacer les deux scripts concurrents
-> actuels (`apps/api/src/scripts/generate-full.ts` et `build.ts`) par ce
-> générateur unique. Voir
-> `/home/rinzler/.opencode/plan/NDS-Shop-refonte.md`.
+La génération est assurée par un script unique dans `apps/api`, déclenché à la
+publication d'un jeu depuis l'admin.
