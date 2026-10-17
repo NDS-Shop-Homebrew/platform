@@ -18,12 +18,12 @@ import { execSync } from "node:child_process";
 import matter from "gray-matter";
 import QRCode from "qrcode";
 import { UniStore, StoreEntry } from "./unistore.js";
+import { PUBLIC_URL, normalizeUrl, safeArray, toCatalogEntry, webName } from "../services/catalog.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const STORE_FILE = "db-nds-shop";
-const PUBLIC_URL = (process.env.SITE_URL || "https://db-nds-shop.fr").replace(/\/+$/, "");
 
 let sharedClient: PrismaClient | null = null;
 
@@ -31,52 +31,6 @@ function getClient(client?: PrismaClient): PrismaClient {
   if (client) return client;
   if (!sharedClient) sharedClient = new PrismaClient();
   return sharedClient;
-}
-
-/**
- * Convertit un titre ou un nom de fichier en identifiant web.
- * Garde les caractères alphanumériques, l'underscore et le tiret ; les espaces
- * et les points deviennent des tirets, le reste est supprimé.
- */
-export function webName(name: string): string {
-  const normalized = name
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-  let out = "";
-  for (const char of normalized) {
-    if ("abcdefghijklmnopqrstuvwxyz0123456789-_".includes(char)) out += char;
-    else if (char === "." || char === " ") out += "-";
-  }
-  return out;
-}
-
-function safeArray(value: string | null | undefined, fallback: string[]): string[] {
-  if (!value) return fallback;
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function normalizeUrl(url: string | null | undefined): string {
-  if (!url) return "";
-  const siteHost = process.env.SITE_URL ? new URL(process.env.SITE_URL).hostname : "";
-  try {
-    const parsed = new URL(url);
-    if (
-      parsed.hostname === "localhost" ||
-      parsed.hostname === "127.0.0.1" ||
-      (siteHost && parsed.hostname === siteHost)
-    ) {
-      return `${PUBLIC_URL}${parsed.pathname}${parsed.search}`;
-    }
-  } catch {
-    // URL relative : on la renvoie telle quelle.
-  }
-  return url;
 }
 
 /** Répertoire de sortie par défaut : apps/web/public du monorepo. */
@@ -90,10 +44,6 @@ export interface GenerateOptions {
   priorityOnly?: boolean;
   withQr?: boolean;
   onLog?: (message: string) => void;
-}
-
-interface CatalogEntry {
-  [key: string]: unknown;
 }
 
 function storagePath(): string {
@@ -255,23 +205,14 @@ export async function generateCatalog(options: GenerateOptions = {}): Promise<vo
     coverURL: `${publicUrl}/unistore/cover.png`,
   });
 
-  const catalog: CatalogEntry[] = [];
+  const catalog: Record<string, unknown>[] = [];
   const dbLines: string[] = [];
   let iconIndex = 0;
 
   for (const game of selected) {
-    const slug = webName(game.title);
-    const iconUrl = normalizeUrl(game.iconUrl);
-    const imageUrl = normalizeUrl(game.imageUrl) || iconUrl;
+    const entry = toCatalogEntry(game, { publicUrl });
 
-    const downloads = Object.fromEntries(
-      game.downloads.map((d) => [
-        d.filename,
-        { url: normalizeUrl(d.url), size: d.size != null ? Number(d.size) : null },
-      ]),
-    );
-
-    const qr: Record<string, string> = {};
+    // Les QR PNG sont écrits ici ; les URL de l'entrée proviennent du service.
     if (withQr) {
       for (const download of game.downloads) {
         if (!/\.(nds|dsi)$/i.test(download.filename)) continue;
@@ -279,38 +220,13 @@ export async function generateCatalog(options: GenerateOptions = {}): Promise<vo
         if (!url) continue;
         const qrFile = `${webName(download.filename)}.png`;
         await QRCode.toFile(path.join(qrDir, qrFile), url, { width: 225, margin: 4, errorCorrectionLevel: "M" });
-        qr[download.filename] = `${publicUrl}/qr/${encodeURIComponent(qrFile)}`;
       }
+    } else {
+      entry.qr = {};
     }
-
-    const entry: CatalogEntry = {
-      title: game.title,
-      fileName: slug,
-      author: game.author || "",
-      developer: game.developer || "",
-      publisher: game.publisher || "",
-      version: game.version || "",
-      titleId: game.titleId || "",
-      systems: safeArray(game.systems, ["DS"]),
-      genres: safeArray(game.genres, []),
-      categories: safeArray(game.categories, ["game"]),
-      color: game.color || "",
-      color_bg: game.colorBg || "",
-      priority: game.priority,
-      stars: game.stars,
-      layout: "app",
-      icon: iconUrl,
-      image: imageUrl,
-      boxart: normalizeUrl(game.boxartUrl),
-      updated: game.updatedAt.toISOString(),
-      downloads,
-      screenshots: game.screenshots.map((s) => ({ description: "Screenshot", url: normalizeUrl(s.url) })),
-      scripts: game.scripts.map((s) => ({ type: s.type, file: s.file, output: s.output })),
-      qr,
-    };
     catalog.push(entry);
 
-    fs.writeFileSync(path.join(dsDir, `${slug}.md`), matter.stringify("", entry));
+    fs.writeFileSync(path.join(dsDir, `${webName(game.title)}.md`), matter.stringify("", entry));
 
     // Atlas d'icônes : on écrit les deux tailles attendues par Universal-Updater.
     const icon32 = path.join(icons32Dir, `${iconIndex}.png`);

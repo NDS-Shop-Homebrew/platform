@@ -8,7 +8,8 @@ import { PrismaClient } from "@nds-shop-homebrew/prisma";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defaultOutDir, webName } from "./generate.js";
+import { defaultOutDir } from "./generate.js";
+import { webName } from "../services/catalog.js";
 
 const prisma = new PrismaClient();
 

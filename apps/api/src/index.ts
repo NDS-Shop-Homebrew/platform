@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@nds-shop-homebrew/prisma";
 import { convertRomToCia } from "./services/forwarder.service.js";
 import { defaultOutDir, generateCatalog } from "./scripts/generate.js";
+import { createCatalogRoutes } from "./routes/catalog.js";
 
 const app = new Hono();
 const prisma = new PrismaClient();
@@ -16,6 +17,10 @@ const PUBLIC_URL = process.env.SITE_URL || "https://db-nds-shop.fr";
 app.use("/*", cors());
 
 app.get("/", (c) => c.text("NDS-Shop API is running"));
+
+// API console (catalogue, recherche, téléchargement) — consommée par le web et
+// par l'application 3DS/DSi.
+app.route("/api/v1", createCatalogRoutes(prisma));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Génération du catalogue (UniStore, jeux, QR, db.txt)
