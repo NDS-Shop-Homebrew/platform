@@ -50,6 +50,28 @@ npm run dev -w nds-shop-admin-api
 npm run dev -w nds-shop-bot
 ```
 
+## API console
+
+Servie par `apps/api` sous le préfixe `/api` :
+
+| Endpoint | Rôle |
+|---|---|
+| `GET /v1/catalog?page=&limit=&since=&q=` | catalogue paginé et révision, `ETag` |
+| `GET /v1/entries/:id` | une entrée (id, `titleId` ou slug) |
+| `GET /v1/search?q=&limit=` | recherche |
+| `GET /v1/download/:file` | ROM ou forwarder, support du `Range` |
+| `POST /api/build/unistore` | lance la génération des exports |
+| `GET /api/build/status` | état de la génération |
+
+## Génération des exports
+
+```bash
+npm run generate -w nds-shop-api
+```
+
+Écrit `_ds/*.md`, `games.json`, les QR, `unistore/` et `db.txt` dans
+`apps/web/public` (surchargeable via `DOCS_DIR`).
+
 ## Docker
 
 ```bash
