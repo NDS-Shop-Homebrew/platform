@@ -101,6 +101,7 @@ export function toCatalogEntry(game: any, options: { publicUrl?: string } = {}):
   return {
     title: game.title,
     fileName: webName(game.title),
+    description: game.descriptionMd || "",
     author: game.author || "",
     developer: game.developer || "",
     publisher: game.publisher || "",
@@ -117,6 +118,9 @@ export function toCatalogEntry(game: any, options: { publicUrl?: string } = {}):
     icon: iconUrl,
     image: imageUrl,
     boxart: normalizeUrl(game.boxartUrl, publicUrl),
+    // Index d'icône dans l'atlas (renseigné par la route catalogue) ; -1 = pas d'icône.
+    icon_index: -1,
+    sheet_index: 0,
     updated: game.updatedAt instanceof Date ? game.updatedAt.toISOString() : String(game.updatedAt ?? ""),
     downloads,
     screenshots: (game.screenshots ?? []).map((s: any, index: number) => ({
@@ -132,4 +136,21 @@ export function toCatalogEntry(game: any, options: { publicUrl?: string } = {}):
 export function etagFor(value: unknown): string {
   const hash = createHash("sha1").update(JSON.stringify(value)).digest("hex");
   return `"${hash}"`;
+}
+
+/**
+ * Métadonnées du store console (NDS-Shop), servies avec le catalogue pour que
+ * les clients sachent où récupérer l'atlas d'icônes sans rien coder en dur.
+ */
+export function storeMeta(publicUrl: string = PUBLIC_URL) {
+  const base = `${publicUrl.replace(/\/+$/, "")}/api/v1/assets/unistore`;
+  return {
+    title: "NDS-Shop",
+    author: "NDS-Shop-Homebrew",
+    description: "Boutique et catalogue de jeux Nintendo DS pour 3DS et DSi",
+    sheet: `${base}/db-nds-shop.t3x`,
+    sheet_dsi: `${base}/db-nds-shop.tdx`,
+    icon: `${base}/icon.png`,
+    cover: `${base}/cover.png`,
+  };
 }

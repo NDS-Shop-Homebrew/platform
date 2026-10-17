@@ -14,7 +14,7 @@ import type { PrismaClient } from "@nds-shop-homebrew/prisma";
 import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
-import { etagFor, toCatalogEntry, webName } from "../services/catalog.js";
+import { etagFor, storeMeta, toCatalogEntry, webName } from "../services/catalog.js";
 import { clientIp } from "../lib/session.js";
 
 const INCLUDE = {
@@ -22,6 +22,20 @@ const INCLUDE = {
   downloads: true,
   scripts: true,
 };
+
+/**
+ * Index d'icône de chaque jeu : sa position dans la liste triée par titre.
+ * C'est exactement l'ordre de l'atlas d'icônes (t3x) produit par le générateur.
+ */
+async function iconIndexMap(prisma: PrismaClient): Promise<Map<string, number>> {
+  const games = await prisma.game.findMany({ select: { id: true }, orderBy: { title: "asc" } });
+  return new Map(games.map((game, index) => [game.id, index]));
+}
+
+/** Ajoute l'index d'icône (atlas) à une entrée catalogue. */
+function withIconIndex(entry: Record<string, unknown>, index: number | undefined) {
+  return { ...entry, icon_index: index ?? -1, sheet_index: 0 };
+}
 
 const SEARCH_FIELDS = ["title", "author", "developer", "publisher", "genres", "categories", "titleId"];
 
@@ -82,7 +96,7 @@ export function createCatalogRoutes(prisma: PrismaClient) {
     if (since) where.updatedAt = { gt: since };
     if (query) where.OR = searchFilter(query);
 
-    const [total, games, maxRow] = await Promise.all([
+    const [total, games, maxRow, indexById] = await Promise.all([
       prisma.game.count({ where }),
       prisma.game.findMany({
         where,
@@ -92,16 +106,19 @@ export function createCatalogRoutes(prisma: PrismaClient) {
         take: limit,
       }),
       prisma.game.aggregate({ _max: { updatedAt: true } }),
+      iconIndexMap(prisma),
     ]);
 
-    const entries = games.map((game) => toCatalogEntry(game));
-    const revision = maxRow._max.updatedAt ? maxRow._max.updatedAt.getTime() : 0;
+    const entries = games.map((game) => withIconIndex(toCatalogEntry(game), indexById.get(game.id)));
+    // Révision en secondes : les clients console stockent la révision dans un
+    // entier 32 bits, un horodatage en millisecondes ne tiendrait pas.
+    const revision = maxRow._max.updatedAt ? Math.floor(maxRow._max.updatedAt.getTime() / 1000) : 0;
 
     return jsonWithEtag(
       c,
-      { entries, page, limit, total, revision, generatedAt: new Date().toISOString() },
+      { entries, page, limit, total, revision, generatedAt: new Date().toISOString(), store: storeMeta() },
       "public, max-age=60",
-      { entries, page, limit, total, revision },
+      { entries, page, limit, total, revision, store: storeMeta() },
     );
   });
 
@@ -118,7 +135,12 @@ export function createCatalogRoutes(prisma: PrismaClient) {
     }
 
     if (!game) return c.json({ error: "Entrée introuvable" }, 404);
-    return jsonWithEtag(c, toCatalogEntry(game), "public, max-age=60");
+    const indexById = await iconIndexMap(prisma);
+    return jsonWithEtag(
+      c,
+      withIconIndex(toCatalogEntry(game), indexById.get(game.id)),
+      "public, max-age=60",
+    );
   });
 
   router.get("/search", async (c) => {
@@ -127,12 +149,18 @@ export function createCatalogRoutes(prisma: PrismaClient) {
     if (!query) return c.json({ entries: [], total: 0, query });
 
     const where = { OR: searchFilter(query) };
-    const [total, games] = await Promise.all([
+    const [total, games, indexById] = await Promise.all([
       prisma.game.count({ where }),
       prisma.game.findMany({ where, include: INCLUDE, orderBy: { title: "asc" }, take: limit }),
+      iconIndexMap(prisma),
     ]);
 
-    return c.json({ entries: games.map((game) => toCatalogEntry(game)), total, query, limit });
+    return c.json({
+      entries: games.map((game) => withIconIndex(toCatalogEntry(game), indexById.get(game.id))),
+      total,
+      query,
+      limit,
+    });
   });
 
   router.get("/download/:file", async (c) => {

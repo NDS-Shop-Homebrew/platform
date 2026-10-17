@@ -25,6 +25,14 @@ const __dirname = path.dirname(__filename);
 
 const STORE_FILE = "db-nds-shop";
 
+// Icône transparente 48x48 servant de remplacement lorsqu'un jeu n'a pas
+// d'icône : l'atlas doit contenir exactement un cadre par index, sinon les
+// index d'icônes des entrées ne correspondent plus aux cadres.
+const PLACEHOLDER_ICON = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAH0lEQVR4nO3BAQEAAACCIP+vbkhAAQAAAAAAAAAALwYkMAAB5ewAXAAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 let sharedClient: PrismaClient | null = null;
 
 function getClient(client?: PrismaClient): PrismaClient {
@@ -193,6 +201,12 @@ export async function generateCatalog(options: GenerateOptions = {}): Promise<vo
       if (file.endsWith(".png")) fs.unlinkSync(path.join(qrDir, file));
     }
   }
+  // L'atlas doit contenir exactement un cadre par index courant.
+  for (const dir of [icons32Dir, icons48Dir]) {
+    for (const file of fs.readdirSync(dir)) {
+      if (file.endsWith(".png")) fs.unlinkSync(path.join(dir, file));
+    }
+  }
 
   const store = new UniStore({
     title: "NDS-Shop",
@@ -229,15 +243,12 @@ export async function generateCatalog(options: GenerateOptions = {}): Promise<vo
     fs.writeFileSync(path.join(dsDir, `${webName(game.title)}.md`), matter.stringify("", entry));
 
     // Atlas d'icônes : on écrit les deux tailles attendues par Universal-Updater.
+    // Un cadre par index, toujours (voir PLACEHOLDER_ICON).
     const icon32 = path.join(icons32Dir, `${iconIndex}.png`);
     const icon48 = path.join(icons48Dir, `${iconIndex}.png`);
-    if (!fs.existsSync(icon32) || !fs.existsSync(icon48)) {
-      const buffer = readIcon(game.iconUrl, game.id, outDir);
-      if (buffer) {
-        if (!fs.existsSync(icon32)) fs.writeFileSync(icon32, buffer);
-        if (!fs.existsSync(icon48)) fs.writeFileSync(icon48, buffer);
-      }
-    }
+    const buffer = readIcon(game.iconUrl, game.id, outDir) || PLACEHOLDER_ICON;
+    if (!fs.existsSync(icon32)) fs.writeFileSync(icon32, buffer);
+    if (!fs.existsSync(icon48)) fs.writeFileSync(icon48, buffer);
 
     const rom = game.downloads.find((d) => /\.(nds|dsi)$/i.test(d.filename));
     if (rom) {
