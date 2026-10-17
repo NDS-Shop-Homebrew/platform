@@ -1,30 +1,18 @@
 # syntax=docker/dockerfile:1
 
-# ⚠️ Transition : le bot utilise encore son propre schéma Prisma
-# (`apps/bot/prisma`) et tourne via ts-node. La déduplication vers
-# `packages/db` est prévue en Phase 2 de la refonte.
+# Image mono-étape (cohérente avec apps/api) : le bot sert son dashboard depuis
+# `apps/bot/frontend/dist`, il faut donc installer et builder l'ensemble.
+# Optimisation de taille = TODO.
 
-# ─── Étape build du dashboard (frontend) ─────────────────────────────────────
-FROM node:22-alpine AS frontend
+FROM node:22-alpine
 WORKDIR /app
-COPY package.json package-lock.json ./
-COPY apps/bot/frontend/package.json apps/bot/frontend/
-RUN npm ci --workspace nds-shop-bot-frontend --include-workspace-root
-COPY apps/bot/frontend apps/bot/frontend
+
+# Contexte complet (respecte .dockerignore)
+COPY . .
+
+RUN npm ci
+RUN npm run db:generate
 RUN npm run build -w nds-shop-bot-frontend
 
-# ─── Étape runtime (bot + dashboard) ─────────────────────────────────────────
-FROM node:22-alpine AS runtime
-WORKDIR /app
-
-COPY package.json package-lock.json ./
-COPY apps/bot/package.json apps/bot/
-RUN npm ci --workspace nds-shop-bot --include-workspace-root
-
-COPY apps/bot apps/bot
-COPY --from=frontend /app/apps/bot/frontend/dist apps/bot/frontend/dist
-
 WORKDIR /app/apps/bot
-RUN npx prisma generate
-
 CMD ["npx", "ts-node", "server.ts"]

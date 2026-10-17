@@ -9,7 +9,7 @@ export default {
 
   async execute(interaction: ChatInputCommandInteraction) {
     const lang = detectLang(interaction.member);
-    const top = await prisma.userProfile.findMany({
+    const top = await prisma.botUserProfile.findMany({
       orderBy: { xp: "desc" },
       take: 10,
     });

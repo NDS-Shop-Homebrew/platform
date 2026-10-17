@@ -33,7 +33,7 @@ export async function handleThreadCreate(client: Client | null, thread: ThreadCh
     );
     if (!field?.value) return;
 
-    await prisma.gameRequest.upsert({
+    await prisma.botGameRequest.upsert({
       where: { threadId: thread.id },
       update: { discordId: field.value, title: thread.name, tagId: thread.appliedTags?.[0] || null },
       create: {
@@ -59,7 +59,7 @@ export async function handleThreadCreate(client: Client | null, thread: ThreadCh
 export async function handleThreadUpdate(client: Client | null, _oldThread: ThreadChannel, newThread: ThreadChannel) {
   if (!newThread.parent || newThread.parent.name !== CHANNELS.gameRequests) return;
   try {
-    const req = await prisma.gameRequest.findUnique({ where: { threadId: newThread.id } });
+    const req = await prisma.botGameRequest.findUnique({ where: { threadId: newThread.id } });
     if (!req) return;
     const newTagId = newThread.appliedTags?.[0] || null;
     if (newTagId === req.tagId) return;
@@ -68,7 +68,7 @@ export async function handleThreadUpdate(client: Client | null, _oldThread: Thre
       (newThread.parent as import("discord.js").ForumChannel).availableTags?.find((t) => t.id === newTagId)?.name || "mis à jour";
     const status = tagName.replace(/^\S+\s*/, "") || tagName;
 
-    await prisma.gameRequest.update({
+    await prisma.botGameRequest.update({
       where: { threadId: newThread.id },
       data: { tagId: newTagId, status },
     });
@@ -88,7 +88,7 @@ export async function handleThreadUpdate(client: Client | null, _oldThread: Thre
 
 export async function notifyAddedGames(client: Client | null, addedGames: { title: string; fileName: string }[]) {
   try {
-    const open = await prisma.gameRequest.findMany({ where: { status: "Demandé" } });
+    const open = await prisma.botGameRequest.findMany({ where: { status: "Demandé" } });
     if (!open.length || !addedGames.length) return;
 
     const guild = client?.guilds.cache.get(GUILD_ID);
@@ -103,7 +103,7 @@ export async function notifyAddedGames(client: Client | null, addedGames: { titl
           req.discordId,
           `Bonne nouvelle : ton jeu **${req.title}** a été ajouté au catalogue !\nhttps://db-nds-shop.fr/game/${game.fileName}`
         );
-        await prisma.gameRequest.update({
+        await prisma.botGameRequest.update({
           where: { threadId: req.threadId },
           data: { status: "Ajouté", tagId: addedTag?.id || null },
         });
@@ -135,7 +135,7 @@ export async function setRequestStatus(client: Client | null, threadId: string, 
 
 export async function handleThreadDelete(client: Client | null, thread: ThreadChannel) {
   try {
-    const deleted = await prisma.gameRequest.deleteMany({ where: { threadId: thread.id } });
+    const deleted = await prisma.botGameRequest.deleteMany({ where: { threadId: thread.id } });
     if (deleted.count > 0) await botLogSafe(`Demande supprimée (post retiré) : ${thread.name}`);
   } catch {}
 }

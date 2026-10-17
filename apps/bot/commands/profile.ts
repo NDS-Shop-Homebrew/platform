@@ -11,7 +11,7 @@ export default {
 
   async execute(interaction: ChatInputCommandInteraction) {
     const lang = detectLang(interaction.member);
-    const p = await prisma.userProfile.findUnique({ where: { discordId: interaction.user.id } });
+    const p = await prisma.botUserProfile.findUnique({ where: { discordId: interaction.user.id } });
     const favs = parse(p?.favorites);
     const watched = parse(p?.watched);
 

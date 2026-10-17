@@ -10,7 +10,7 @@ export default {
 
   async execute(interaction: ChatInputCommandInteraction) {
     const lang = detectLang(interaction.member);
-    const profiles = await prisma.userProfile.findMany({ select: { favorites: true } });
+    const profiles = await prisma.botUserProfile.findMany({ select: { favorites: true } });
     const counts: Record<string, number> = {};
     for (const p of profiles) {
       try {

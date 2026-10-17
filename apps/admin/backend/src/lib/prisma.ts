@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "@nds-shop-homebrew/prisma";
 
 const prisma = new PrismaClient();
 
