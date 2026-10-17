@@ -12,6 +12,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "..
 import GameCard from "../components/GameCard";
 import SafeImg from "../components/SafeImg";
 import { usePageMeta } from "../hooks/usePageMeta";
+import { fetchGames } from "../lib/catalog";
 
 interface Game {
   fileName: string;
@@ -45,8 +46,7 @@ export default function Home() {
   const [stats, setStats] = useState<{ games: number; systems: Record<string, number>; downloads?: { total: number } } | null>(null);
 
   useEffect(() => {
-    fetch("/games.json")
-      .then((res) => res.json())
+    fetchGames()
       .then((allGames: Game[]) => {
         setAllGames(allGames);
         const sorted = [...allGames].sort(
@@ -65,8 +65,7 @@ export default function Home() {
   }, []);
 
   const pickRandom = () => {
-    fetch("/games.json")
-      .then((res) => res.json())
+    fetchGames()
       .then((all: Game[]) => {
         setRandomGame(all[Math.floor(Math.random() * all.length)]);
       });

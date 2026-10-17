@@ -24,6 +24,7 @@ import GameCard from "../components/GameCard";
 import SafeImg from "../components/SafeImg";
 import { usePageMeta } from "../hooks/usePageMeta";
 import { useFavorites } from "../hooks/useFavorites";
+import { fetchGames } from "../lib/catalog";
 
 interface DownloadItem {
   size: number;
@@ -79,8 +80,7 @@ export default function GameDetail() {
   const { favs, toggle } = useFavorites();
 
   useEffect(() => {
-    fetch("/games.json")
-      .then((res) => res.json())
+    fetchGames()
       .then((games: Game[]) => {
         setAllGames(games);
         setGame(games.find((g) => g.fileName === slug) || null);

@@ -9,6 +9,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import GameCard from "../components/GameCard";
 import { usePageMeta } from "../hooks/usePageMeta";
 import { useFavorites } from "../hooks/useFavorites";
+import { fetchGames } from "../lib/catalog";
 
 interface Game {
   fileName: string;
@@ -27,8 +28,7 @@ export default function Favorites() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/games.json")
-      .then((res) => res.json())
+    fetchGames()
       .then((all: Game[]) => {
         setAllGames(all);
         setLoading(false);

@@ -10,6 +10,7 @@ import { Skeleton } from "../components/ui/skeleton";
 import DiscordLogin from "../components/DiscordLogin";
 import { API_BASE_URL } from "../config";
 import { usePageMeta } from "../hooks/usePageMeta";
+import { fetchGames } from "../lib/catalog";
 
 interface CatalogGame {
   fileName: string;
@@ -103,8 +104,7 @@ export default function RequestGame() {
 
   useEffect(() => {
     loadRequests();
-    fetch("/games.json")
-      .then((r) => r.json())
+    fetchGames()
       .then(setCatalog)
       .catch(() => {});
   }, []);

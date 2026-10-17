@@ -1,7 +1,13 @@
 # Caddy Reverse Proxy Configuration for NDS-Shop Platform
 
 db-nds-shop.fr {
-  reverse_proxy web:80
+  # L'API est servie sous /api sur le domaine public
+  handle /api/* {
+    reverse_proxy api:3000
+  }
+  handle {
+    reverse_proxy web:80
+  }
 }
 
 api.db-nds-shop.fr {

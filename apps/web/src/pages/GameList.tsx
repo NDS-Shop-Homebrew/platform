@@ -13,6 +13,7 @@ import { InputGroup, InputGroupInput, InputGroupText } from "../components/ui/in
 import GameCard from "../components/GameCard";
 import SafeImg from "../components/SafeImg";
 import { usePageMeta } from "../hooks/usePageMeta";
+import { fetchGames } from "../lib/catalog";
 
 interface Game {
   fileName: string;
@@ -59,8 +60,7 @@ export default function GameList() {
   const regionFilter = searchParams.get("region") || "";
 
   useEffect(() => {
-    fetch("/games.json")
-      .then((res) => res.json())
+    fetchGames()
       .then((data: Game[]) => {
         setGames(data);
         setLoading(false);
