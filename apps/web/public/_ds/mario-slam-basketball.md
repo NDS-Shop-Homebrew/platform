@@ -1,0 +1,24 @@
+---
+author: Nintendo
+categories:
+- game
+downloads:
+  Mario Slam Basketball (Europe) (En,Ja,Fr,De,Es,It).nds:
+    url: https://db-nds-shop.fr/games/Mario%20Slam%20Basketball%20%28Europe%29%20%28En%2CJa%2CFr%2CDe%2CEs%2CIt%29.nds
+icon: https://db-nds-shop.fr/assets/images/icons/marioslambasketball.png
+image: https://db-nds-shop.fr/assets/images/icons/marioslambasketball.png
+layout: app
+qr:
+  Mario Slam Basketball (Europe) (En,Ja,Fr,De,Es,It).nds: https://db-nds-shop.fr/qr/mario-slam-basketball-europe-enjafrdeesit-nds.png
+screenshots:
+- description: Screenshot
+  url: https://db-nds-shop.fr/assets/images/screenshots/Mario%20Slam%20Basketball%20%28Europe%29%20%28En%2CJa%2CFr%2CDe%2CEs%2CIt%29.png/Mario%20Slam%20Basketball%20%28Europe%29%20%28En%2CJa%2CFr%2CDe%2CEs%2CIt%29.png
+- description: Screenshot
+  url: https://db-nds-shop.fr/assets/images/screenshots/marioslambasketball/marioslambasketball.png
+stars: 0
+systems:
+- DS
+title: Mario Slam Basketball
+updated: '2024-08-10T15:52:00+02:00'
+version: (Europe) (En,Ja,Fr,De,Es,It)
+---

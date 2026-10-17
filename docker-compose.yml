@@ -1,0 +1,81 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: nds_shop_api
+    restart: always
+    environment:
+      - PORT=3000
+      - DATABASE_URL=${DATABASE_URL}
+      - SITE_URL=${SITE_URL:-https://db-nds-shop.fr}
+      - STORAGE_PATH=/app/storage
+    volumes:
+      - rom_storage:/app/storage
+    ports:
+      - "3000:3000"
+
+  admin-backend:
+    build:
+      context: .
+      dockerfile: apps/admin/backend/Dockerfile
+    container_name: nds_shop_admin_backend
+    restart: always
+    environment:
+      - PORT=4000
+      - DATABASE_URL=${DATABASE_URL}
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
+      - STORAGE_PATH=/app/storage
+    volumes:
+      - rom_storage:/app/storage
+    ports:
+      - "4000:4000"
+
+  bot:
+    build:
+      context: .
+      dockerfile: apps/bot/Dockerfile
+    container_name: nds_shop_bot
+    restart: always
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - DISCORD_TOKEN=${DISCORD_TOKEN}
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: ${API_URL:-/api}
+    container_name: nds_shop_web
+    restart: always
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: nds_shop_caddy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+      - admin-backend
+
+volumes:
+  rom_storage:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${HOST_ROM_STORAGE_PATH:-/mnt/roms}
+  caddy_data:
+  caddy_config:

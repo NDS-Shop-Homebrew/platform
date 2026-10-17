@@ -1,0 +1,32 @@
+{
+  "name": "@nds-shop-homebrew/prisma",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./generated/index.js",
+  "types": "./generated/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./generated/index.d.ts",
+      "import": "./generated/index.js",
+      "default": "./generated/index.js"
+    }
+  },
+  "files": [
+    "prisma/schema.prisma",
+    "index.ts",
+    "generated/",
+    "!generated/*.node",
+    "!generated/*.node.tmp*"
+  ],
+  "scripts": {
+    "postinstall": "prisma generate",
+    "generate": "prisma generate",
+    "push": "prisma db push",
+    "studio": "prisma studio",
+    "format": "prisma format"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "prisma": "^6.19.3"
+  }
+}

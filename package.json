@@ -1,0 +1,25 @@
+{
+  "name": "nds-shop-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo NDS-Shop : API, web, admin, bot et base de données.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/db",
+    "apps/api",
+    "apps/web",
+    "apps/bot",
+    "apps/bot/frontend",
+    "apps/admin/backend",
+    "apps/admin/frontend"
+  ],
+  "scripts": {
+    "db:generate": "npm run generate -w @nds-shop-homebrew/prisma",
+    "db:push": "npm run push -w @nds-shop-homebrew/prisma",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  }
+}

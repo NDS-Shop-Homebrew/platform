@@ -1,0 +1,30 @@
+{
+  "name": "nds-shop-api",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/index.ts",
+    "build": "tsc && tsc-alias",
+    "generate:full": "tsx --env-file=.env src/scripts/cli.ts build",
+    "start": "node --env-file=.env dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.1",
+    "@nds-shop-homebrew/prisma": "^1.0.0",
+    "gray-matter": "^4.0.3",
+    "hono": "^4.7.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "tsc-alias": "^1.8.13",
+    "tsx": "^4.23.12",
+    "typescript": "^5.9.2"
+  },
+  "description": "",
+  "main": "index.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

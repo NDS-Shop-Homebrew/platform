@@ -1,0 +1,13 @@
+# Caddy Reverse Proxy Configuration for NDS-Shop Platform
+
+db-nds-shop.fr {
+  reverse_proxy web:80
+}
+
+api.db-nds-shop.fr {
+  reverse_proxy api:3000
+}
+
+admin.db-nds-shop.fr {
+  reverse_proxy admin-backend:4000
+}

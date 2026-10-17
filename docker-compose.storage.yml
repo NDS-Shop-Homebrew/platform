@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  storage:
+    image: nginx:alpine
+    container_name: nds_shop_storage
+    restart: always
+    volumes:
+      - roms:/usr/share/nginx/html:ro
+    ports:
+      - "8081:80"
+
+volumes:
+  roms:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${HOST_ROM_STORAGE_PATH:-/srv/roms}
