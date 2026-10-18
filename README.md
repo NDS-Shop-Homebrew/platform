@@ -60,7 +60,7 @@ Servie par `apps/api` sous le préfixe `/api` :
 | `GET /v1/entries/:id` | une entrée (id, `titleId` ou slug) |
 | `GET /v1/search?q=&limit=` | recherche |
 | `GET /v1/download/:file` | ROM ou forwarder, support du `Range` |
-| `GET /v1/assets/{icons,boxart,screenshots,qr,unistore,docs}/…` | médias et exports générés |
+| `GET /v1/assets/{icons,boxart,screenshots,qr,unistore,docs}/…` | médias et exports générés (dont l'atlas d'icônes) |
 | `POST /api/build/unistore` | lance la génération des exports |
 | `GET /api/build/status` | état de la génération |
 
@@ -78,6 +78,7 @@ Servie par `apps/api` sous le préfixe `/api` :
 | `GET /v1/auth/discord` → `/v1/auth/discord/callback` | connexion Discord (OAuth2) |
 | `GET /v1/auth/me`, `POST /v1/auth/logout` | session du site |
 | `GET /v1/ndsdb/...` | métadonnées NDS par serial (`NDSDB_PATH`) |
+| `GET /sitemap.xml`, `GET /rss.xml` | sitemap et flux RSS générés depuis la base (servis à la racine du domaine, hors `/api`) |
 
 ## Génération des exports
 
@@ -85,8 +86,8 @@ Servie par `apps/api` sous le préfixe `/api` :
 npm run generate -w nds-shop-api
 ```
 
-Écrit `_ds/*.md`, `games.json`, les QR, `unistore/` et `db.txt` dans
-`apps/web/public` (surchargeable via `DOCS_DIR`).
+Écrit `_ds/*.md`, `games.json`, les QR, l'atlas `unistore/*.t3x|.tdx` et `db.txt`
+dans `apps/web/public` (surchargeable via `DOCS_DIR`).
 
 ## Docker
 

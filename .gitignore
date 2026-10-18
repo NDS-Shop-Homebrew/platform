@@ -29,3 +29,11 @@ Thumbs.db
 # Divers
 *.pid
 storage/
+
+# Exports générés (source de vérité = la base ; voir `npm run generate`)
+# Ils sont servis par l'API, pas versionnés dans la coquille SPA.
+apps/web/public/_ds/
+apps/web/public/qr/
+apps/web/public/unistore/
+apps/web/public/games.json
+apps/web/public/db.txt

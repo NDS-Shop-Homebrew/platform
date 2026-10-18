@@ -1,12 +1,16 @@
 // Générateur de catalogue unifié.
 //
 // La base de données est la source de vérité. Ce script produit les exports
-// dérivés consommés par le site, Universal-Updater et les consoles DSi :
+// dérivés : fiches Markdown, catalogue web, QR codes, atlas d'icônes console
+// et catalogue DSi.
 //   _ds/<slug>.md   fiches Markdown (frontmatter YAML valide)
 //   games.json      catalogue du site web
 //   qr/<slug>.png   QR codes de téléchargement
-//   unistore/*      fichier .unistore + son équivalent .json
+//   unistore/*.t3x  atlas d'icônes 3DS (+ .tdx pour la DSi), servi par l'API
 //   db.txt          catalogue DSi
+//
+// L'application 3DS ne lit plus de fichier `.unistore` : elle interroge
+// `/api/v1/catalog` et récupère l'atlas via `/api/v1/assets/unistore/`.
 //
 // Il remplace les anciens scripts build.ts et generate-full.ts.
 
@@ -17,7 +21,6 @@ import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
 import matter from "gray-matter";
 import QRCode from "qrcode";
-import { UniStore, StoreEntry } from "./unistore.js";
 import { PUBLIC_URL, normalizeUrl, safeArray, toCatalogEntry, webName } from "../services/catalog.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -208,17 +211,6 @@ export async function generateCatalog(options: GenerateOptions = {}): Promise<vo
     }
   }
 
-  const store = new UniStore({
-    title: "NDS-Shop",
-    author: "NDS-Shop-Homebrew",
-    description: "Boutique et catalogue de jeux Nintendo DS pour 3DS et DSi",
-    url: `${publicUrl}/api/v1/assets/unistore/${STORE_FILE}.unistore`,
-    sheetURL: `${publicUrl}/api/v1/assets/unistore/${STORE_FILE}.t3x`,
-    sheetURLDsi: `${publicUrl}/api/v1/assets/unistore/${STORE_FILE}.tdx`,
-    iconURL: `${publicUrl}/api/v1/assets/unistore/icon.png`,
-    coverURL: `${publicUrl}/api/v1/assets/unistore/cover.png`,
-  });
-
   const catalog: Record<string, unknown>[] = [];
   const dbLines: string[] = [];
   let iconIndex = 0;
@@ -253,24 +245,6 @@ export async function generateCatalog(options: GenerateOptions = {}): Promise<vo
     const rom = game.downloads.find((d) => /\.(nds|dsi)$/i.test(d.filename));
     if (rom) {
       const url = normalizeUrl(rom.url) || `${publicUrl}/games/${encodeURIComponent(rom.filename)}`;
-      const storeEntry: StoreEntry = {
-        title: game.title,
-        titleId: game.titleId || "",
-        version: game.version || "1.0.0",
-        publisher: game.publisher || "",
-        developer: game.developer || "",
-        iconIndex,
-        rom: rom.filename,
-        size: rom.size != null ? Number(rom.size) : 0,
-        url,
-        description:
-          game.descriptionMd || game.scripts.map((s) => s.output).filter(Boolean).join("\n") || undefined,
-        screenshots: game.screenshots.map((s, index) => ({
-          url: normalizeUrl(s.url),
-          description: index === 0 ? "Boxart" : "Capture",
-        })),
-      };
-      store.append(storeEntry);
 
       dbLines.push(
         [
@@ -291,7 +265,6 @@ export async function generateCatalog(options: GenerateOptions = {}): Promise<vo
   }
 
   fs.writeFileSync(path.join(outDir, "games.json"), `${JSON.stringify(catalog, null, 2)}\n`);
-  store.save(path.join(unistoreDir, `${STORE_FILE}.unistore`), path.join(unistoreDir, `${STORE_FILE}.json`));
   fs.writeFileSync(path.join(outDir, "db.txt"), `1\n\t\n${dbLines.join("\n")}\n`);
 
   buildTextureSheets(unistoreDir, icons32Dir, icons48Dir, log);

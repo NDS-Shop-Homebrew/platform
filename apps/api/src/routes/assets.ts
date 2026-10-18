@@ -2,13 +2,13 @@
 //
 // Les fichiers vivent hors de l'image web (volumes de stockage) : cette route
 // est donc le point d'accès unique pour les icônes, les jaquettes, les
-// captures, les QR codes et les stores UniStore.
+// captures, les QR codes et les atlas d'icônes console.
 //
 //   /api/v1/assets/icons/<fichier>        → ICONS_PATH
 //   /api/v1/assets/boxart/<fichier>       → SCREENSHOTS_PATH
 //   /api/v1/assets/screenshots/<chemin>   → SCREENSHOTS_PATH
 //   /api/v1/assets/qr/<fichier>           → DOCS_DIR/qr
-//   /api/v1/assets/unistore/<fichier>     → DOCS_DIR/unistore
+//   /api/v1/assets/unistore/<fichier>     → DOCS_DIR/unistore (atlas .t3x/.tdx)
 //   /api/v1/assets/docs/<chemin>          → DOCS_DIR
 //
 // Les URL correspondantes sont produites par l'admin (upload), le générateur
@@ -32,7 +32,6 @@ const CONTENT_TYPES: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
   ".t3x": "application/octet-stream",
   ".tdx": "application/octet-stream",
-  ".unistore": "application/octet-stream",
 };
 
 /** Répertoire racine des exports générés (QR, UniStore, markdown). */
