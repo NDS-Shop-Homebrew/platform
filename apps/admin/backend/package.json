@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "ts-node src/server.ts"
+    "dev": "ts-node src/server.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@nds-shop-homebrew/prisma": "^1.0.0",

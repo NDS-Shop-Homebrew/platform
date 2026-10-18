@@ -23,7 +23,7 @@ const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID || "";
 const TEAM_MEMBERS_FILE =
   process.env.TEAM_MEMBERS_FILE || "/srv/nds-shop/team-members.json";
 
-const discordApi = async (path: string) => {
+const discordApi = async (path: string): Promise<any> => {
   const r = await fetch(`https://discord.com/api/v10${path}`, {
     headers: { Authorization: `Bot ${DISCORD_BOT_TOKEN}` },
   });
@@ -258,7 +258,7 @@ router.get("/requests", requireAuth, async (_req, res) => {
 // DELETE /api/admin/requests/:id — suppression manuelle (admin seulement)
 router.delete("/requests/:id", requireAdmin, async (req, res) => {
   try {
-    await prisma.gameRequest.delete({ where: { id: req.params.id } });
+    await prisma.gameRequest.delete({ where: { id: String(req.params.id) } });
     res.json({ ok: true });
   } catch {
     res.status(404).json({ error: "Demande introuvable" });

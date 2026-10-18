@@ -1,6 +1,6 @@
 import express from "express";
 import multer from "multer";
-import { analyzeNds } from "../lib/nds.ts";
+import { analyzeNds, type NdsMetadata } from "../lib/nds.ts";
 import { requireAdmin } from "../middleware/auth.ts";
 
 const router = express.Router();
@@ -20,13 +20,13 @@ const upload = multer({
   },
 });
 
-async function fetchNdsdbMeta(titleId: string) {
+async function fetchNdsdbMeta(titleId: string): Promise<Partial<NdsMetadata> | null> {
   try {
     const r = await fetch(`${NDSDB_BASE}/api/v1/ndsdb/metadata/${titleId}`, {
       signal: AbortSignal.timeout(3000),
     });
     if (!r.ok) return null;
-    return await r.json();
+    return (await r.json()) as Partial<NdsMetadata>;
   } catch {
     return null;
   }

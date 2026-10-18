@@ -11,12 +11,12 @@ async function main() {
     console.error("❌ games.json introuvable");
     process.exit(1);
   }
-  const games = JSON.parse(fs.readFileSync(GAMES_JSON, "utf8"));
+  const games = JSON.parse(fs.readFileSync(GAMES_JSON, "utf8")) as any[];
   let changed = 0;
   for (const g of games) {
     if (!g.downloads) continue;
-    for (const [name, details] of Object.entries(g.downloads)) {
-      if (typeof details === "object" && details.url && details.url.startsWith("https://db-nds-shop.fr/games/")) {
+    for (const details of Object.values(g.downloads) as any[]) {
+      if (details && typeof details === "object" && details.url && details.url.startsWith("https://db-nds-shop.fr/games/")) {
         details.url = details.url.replace(
           "https://db-nds-shop.fr/games/",
           "https://db-nds-shop.fr/api/v1/download/",
