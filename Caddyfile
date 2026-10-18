@@ -1,8 +1,14 @@
 # Caddy Reverse Proxy Configuration for NDS-Shop Platform
 
 db-nds-shop.fr {
-  # L'API est servie sous /api sur le domaine public
+  # L'API est servie sous /api, plus le flux RSS et le sitemap générés en base.
   handle /api/* {
+    reverse_proxy api:3000
+  }
+  handle /rss.xml {
+    reverse_proxy api:3000
+  }
+  handle /sitemap.xml {
     reverse_proxy api:3000
   }
   handle {

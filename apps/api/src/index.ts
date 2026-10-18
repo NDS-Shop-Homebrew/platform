@@ -11,6 +11,7 @@ import { createCatalogRoutes } from "./routes/catalog.js";
 import { createStorefrontRoutes } from "./routes/storefront.js";
 import { createAuthRoutes } from "./routes/auth.js";
 import { createNdsdbRoutes } from "./routes/ndsdb.js";
+import { createSiteRoutes } from "./routes/site.js";
 import { createRateLimiter } from "./lib/rateLimit.js";
 import { createAssetRoutes } from "./routes/assets.js";
 
@@ -43,8 +44,11 @@ app.route("/api/v1/auth", createAuthRoutes());
 // Base de métadonnées NDS par serial.
 app.route("/api/v1/ndsdb", createNdsdbRoutes());
 
+// Flux RSS et sitemap, servis à la racine du domaine (lien du pied de page).
+app.route("/", createSiteRoutes(prisma));
+
 // ─────────────────────────────────────────────────────────────────────────────
-// Génération du catalogue (UniStore, jeux, QR, db.txt)
+// Génération du catalogue (fiches, jeux, QR, atlas, db.txt)
 // ─────────────────────────────────────────────────────────────────────────────
 
 let isBuildingUnistore = false;

@@ -21,7 +21,8 @@ COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 
 # Fichiers statiques de la coquille SPA (non copiés par Vite : copyPublicDir=false).
-# Les données générées (QR, UniStore, _ds, images) sont servies par l'API.
+# Les données générées (jeux, QR, atlas, Markdown) sont servies par l'API, et le
+# sitemap / le flux RSS sont générés par l'API (voir Caddyfile).
 COPY --from=build \
   /app/apps/web/public/favicon.ico \
   /app/apps/web/public/icon-192.png \
@@ -29,7 +30,6 @@ COPY --from=build \
   /app/apps/web/public/logo.png \
   /app/apps/web/public/manifest.webmanifest \
   /app/apps/web/public/robots.txt \
-  /app/apps/web/public/sitemap.xml \
   /app/apps/web/public/sw.js \
   /usr/share/nginx/html/
 EXPOSE 80
