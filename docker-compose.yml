@@ -37,7 +37,7 @@ services:
       - PORT=4000
       - DATABASE_URL=${DATABASE_URL}
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
-      - BETTER_AUTH_URL=${ADMIN_URL:-https://admin.db-nds-shop.fr}
+      - BETTER_AUTH_URL=${ADMIN_URL:-https://upload.db-nds-shop.fr}
       - SITE_URL=${SITE_URL:-https://db-nds-shop.fr}
       - NDSDB_BASE=http://api:3000
       - STORAGE_PATH=/app/storage
@@ -79,20 +79,18 @@ services:
     depends_on:
       - api
 
-  caddy:
-    image: caddy:2-alpine
-    container_name: nds_shop_caddy
+  admin-frontend:
+    build:
+      context: .
+      dockerfile: apps/admin/frontend/Dockerfile
+      args:
+        # Vide : l'interface appelle /api/... en même origine (routage proxy).
+        VITE_API_URL: ${ADMIN_FRONTEND_API_URL:-}
+    container_name: nds_shop_admin_frontend
     restart: always
     ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-      - caddy_config:/config
+      - "4001:80"
     depends_on:
-      - api
-      - web
       - admin-backend
 
 volumes:
@@ -102,5 +100,3 @@ volumes:
       type: none
       o: bind
       device: ${HOST_ROM_STORAGE_PATH:-/mnt/roms}
-  caddy_data:
-  caddy_config:

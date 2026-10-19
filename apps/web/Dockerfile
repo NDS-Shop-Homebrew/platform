@@ -22,7 +22,7 @@ COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 
 # Fichiers statiques de la coquille SPA (non copiés par Vite : copyPublicDir=false).
 # Les données générées (jeux, QR, atlas, Markdown) sont servies par l'API, et le
-# sitemap / le flux RSS sont générés par l'API (voir Caddyfile).
+# sitemap / le flux RSS sont générés par l'API (voir README, « Reverse proxy »).
 COPY --from=build \
   /app/apps/web/public/favicon.ico \
   /app/apps/web/public/icon-192.png \

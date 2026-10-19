@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# Le frontend admin n'est pas servi ici (aucun `express.static`) : sa mise à
-# disposition reste à trancher (service dédié + routage Caddy).
+# Le frontend admin n'est pas servi ici (aucun `express.static`) : il est servi
+# par le service dédié `admin-frontend` (apps/admin/frontend), et le reverse
+# proxy route /api vers ce backend (voir README, « Reverse proxy »).
 
 FROM node:22-alpine
 WORKDIR /app
