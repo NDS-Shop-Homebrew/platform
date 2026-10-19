@@ -109,16 +109,25 @@ les conteneurs publient leurs ports en clair et un reverse proxy en amont
 s'occupe du reste. La plateforme est prévue pour **Nginx Proxy Manager** :
 quatre « Proxy Host » à créer, avec un certificat Let's Encrypt sur chacun.
 
-| Domaine | Proxy Host | Emplacements personnalisés |
+| Domaine | Proxy Host (cible) | Emplacements personnalisés |
 |---|---|---|
 | `db-nds-shop.fr` | `:8080` (site public) | `/api`, `/rss.xml`, `/sitemap.xml` → `:3000` |
 | `api.db-nds-shop.fr` | `:3000` (API console) | — |
 | `upload.db-nds-shop.fr` | `:4001` (interface d'administration) | `/api` → `:4000` (API admin) |
 | `bot.db-nds-shop.fr` | `:3004` (tableau de bord du bot) | — |
 
-Le nom d'hôte de chaque cible est l'adresse du CT qui exécute Docker (IP
-privée). Les ports 3000, 3004, 4000, 4001 et 8080 ne doivent être joignables
-que par le reverse proxy.
+Chaque emplacement personnalisé reprend l'hôte de son Proxy Host et se limite au
+chemin et au port cibles. Le nom d'hôte de chaque cible est l'adresse de la
+machine qui exécute Docker (IP privée). Les ports 3000, 3004, 4000, 4001 et 8080
+ne doivent être joignables que par le reverse proxy.
+
+> ⚠️ **Ne retirez pas le préfixe `/api`.** L'API publique **et** l'API
+> d'administration le portent elles-mêmes dans leurs routes (`/api/v1/...`,
+> `/api/upload`, `/api/admin`, `/api/auth/...`) : les requêtes doivent donc
+> arriver au conteneur **inchangées**. Le comportement par défaut de NPM
+> (`proxy_pass` sans barre oblique finale) fait exactement cela. Une barre
+> oblique ajoutée à un `proxy_pass` personnalisé dans l'onglet *Advanced* le
+> supprimerait, et tout renverrait `404`.
 
 `/api` reste en **même origine** sur chaque domaine : le site public,
 l'interface d'administration et le tableau de bord du bot appellent leurs API
