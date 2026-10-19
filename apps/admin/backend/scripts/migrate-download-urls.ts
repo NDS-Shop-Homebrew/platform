@@ -1,10 +1,11 @@
 // Migration one-shot : remplace /games/xxx.nds par /api/v1/download/xxx.nds dans games.json
-// Usage sur le serveur : cd backend && npx ts-node scripts/migrate-download-urls.ts
+// Usage : GAMES_JSON_PATH=/chemin/vers/games.json npx ts-node scripts/migrate-download-urls.ts
 import "dotenv/config";
 import fs from "fs";
 import path from "path";
 
-const GAMES_JSON = process.env.GAMES_JSON_PATH || "/srv/nds-shop/db/frontend/public/games.json";
+const GAMES_JSON =
+  process.env.GAMES_JSON_PATH || path.resolve(process.cwd(), "games.json");
 
 async function main() {
   if (!fs.existsSync(GAMES_JSON)) {
