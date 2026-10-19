@@ -95,7 +95,29 @@ dans `apps/web/public` (surchargeable via `DOCS_DIR`).
 docker compose up -d --build
 ```
 
-Services : `api` (3000), `web` (8080), `admin-backend` (4000), `bot`, `caddy`
-(80 et 443). Les ROMs sont montées depuis `HOST_ROM_STORAGE_PATH`.
+Services : `api` (3000), `web` (8080), `admin-backend` (4000),
+`admin-frontend` (4001) et `bot`. Les ROMs et les fichiers générés sont montés
+depuis `HOST_ROM_STORAGE_PATH`. La base MariaDB (`docker-compose.db.yml`) et le
+stockage (`docker-compose.storage.yml`) se lancent séparément.
 
-Le frontend admin n'est pas encore servi par un conteneur.
+## Reverse proxy
+
+Le TLS et le routage des domaines ne sont pas assurés par cette composition :
+les conteneurs publient leurs ports en clair et un reverse proxy en amont
+s'occupe du reste. La plateforme est prévue pour **Nginx Proxy Manager** :
+trois « Proxy Host » à créer, avec un certificat Let's Encrypt sur chacun.
+
+| Domaine | Proxy Host | Emplacements personnalisés |
+|---|---|---|
+| `db-nds-shop.fr` | `:8080` (site public) | `/api`, `/rss.xml`, `/sitemap.xml` → `:3000` |
+| `api.db-nds-shop.fr` | `:3000` (API console) | — |
+| `upload.db-nds-shop.fr` | `:4001` (interface d'administration) | `/api` → `:4000` (API admin) |
+
+Le nom d'hôte de chaque cible est l'adresse du CT qui exécute Docker (IP
+privée). Les ports 3000, 4000, 4001 et 8080 ne doivent être joignables que par
+le reverse proxy.
+
+`/api` reste en **même origine** sur chaque domaine : le site public et
+l'interface d'administration appellent leurs API respectives par des chemins
+relatifs, sans CORS. L'application 3DS utilise de son côté directement
+`https://api.db-nds-shop.fr`.

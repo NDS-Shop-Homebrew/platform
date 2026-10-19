@@ -2,8 +2,8 @@
 //
 // Portage de l'ancien backend Express : ces deux ressources étaient servies à
 // la racine du domaine (voir le lien `/rss.xml` du pied de page), pas sous
-// `/api`. Elles restent donc montées à la racine par `index.ts` et routées
-// vers l'API par Caddy.
+// `/api`. Elles restent donc montées à la racine par `index.ts` et détournées
+// vers l'API par le reverse proxy (voir README, « Reverse proxy »).
 
 import { Hono } from "hono";
 import type { PrismaClient } from "@nds-shop-homebrew/prisma";
