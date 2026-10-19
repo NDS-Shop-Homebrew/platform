@@ -243,7 +243,9 @@ app.post("/api/games/:id/generate-cia", async (c) => {
     );
 
     const ciaFileName = path.basename(outPath);
-    const publicUrl = `${PUBLIC_URL}/assets/roms/cia/${encodeURIComponent(ciaFileName)}`;
+    // Le .cia est servi par la route de téléchargement (FORWARDER_PATH), pas par
+    // un dossier `assets/roms/cia` que l'API n'expose pas.
+    const publicUrl = `${PUBLIC_URL}/api/v1/download/${encodeURIComponent(ciaFileName)}`;
 
     const existingDownload = game.downloads.find(
       (d) => d.type === "cia" || d.filename === ciaFileName
