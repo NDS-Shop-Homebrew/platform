@@ -15,4 +15,10 @@ RUN npm run db:generate
 RUN npm run build -w nds-shop-bot-frontend
 
 WORKDIR /app/apps/bot
+
+# Cookies de session better-auth marqués « Secure » : le tableau de bord est
+# servi en HTTPS par le reverse proxy. À retirer uniquement pour tester en HTTP
+# direct (sinon le navigateur rejette les cookies et la connexion boucle).
+ENV NODE_ENV=production
+
 CMD ["npx", "ts-node", "server.ts"]
