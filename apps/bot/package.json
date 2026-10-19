@@ -10,16 +10,17 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/NDS-Shop-team/NDS-Shop-Bot.git"
+    "url": "git+https://github.com/NDS-Shop-Homebrew/platform.git",
+    "directory": "apps/bot"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/NDS-Shop-team/NDS-Shop-Bot/issues"
+    "url": "https://github.com/NDS-Shop-Homebrew/platform/issues"
   },
-  "homepage": "https://github.com/NDS-Shop-team/NDS-Shop-Bot#readme",
+  "homepage": "https://github.com/NDS-Shop-Homebrew/platform#readme",
   "dependencies": {
     "@nds-shop-homebrew/prisma": "^1.0.0",
     "bcrypt": "^6.0.0",

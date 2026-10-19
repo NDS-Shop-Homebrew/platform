@@ -16,7 +16,7 @@ export default function Footer() {
             </div>
             <p className="text-sm text-muted-foreground">{t("footer.copyright", { year: new Date().getFullYear() })}</p>
             <div className="flex gap-3 mt-4">
-              <a href="https://github.com/TheRinzler65" target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-primary transition-colors"><Github size={18} /></a>
+              <a href="https://github.com/NDS-Shop-Homebrew" target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-primary transition-colors"><Github size={18} /></a>
               <a href="/rss.xml" title={t("footer.rss")} className="text-muted-foreground hover:text-primary transition-colors"><Rss size={18} /></a>
               <a href="/privacy" className="text-muted-foreground hover:text-primary transition-colors"><Shield size={18} /></a>
               <a href="/dmca" className="text-muted-foreground hover:text-primary transition-colors"><FileText size={18} /></a>
