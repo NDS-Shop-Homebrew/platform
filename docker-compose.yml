@@ -63,8 +63,17 @@ services:
     container_name: nds_shop_bot
     restart: always
     environment:
+      - PORT=3004
       - DATABASE_URL=${DATABASE_URL}
       - DISCORD_TOKEN=${DISCORD_TOKEN}
+      # Tableau de bord du bot (bot.db-nds-shop.fr) : better-auth a besoin de son
+      # adresse publique et du secret qui signe les sessions. Sans
+      # BETTER_AUTH_URL, il retombe sur http://localhost:3004, ce qui fausse les
+      # cookies et les URL de redirection derrière le reverse proxy.
+      - BETTER_AUTH_URL=${BOT_URL:-https://bot.db-nds-shop.fr}
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
+    ports:
+      - "3004:3004"
 
   web:
     build:

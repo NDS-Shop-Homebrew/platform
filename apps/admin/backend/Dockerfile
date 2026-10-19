@@ -15,4 +15,10 @@ RUN npm run db:generate
 
 WORKDIR /app/apps/admin/backend
 EXPOSE 4000
+
+# Cookies de session better-auth marqués « Secure » : l'interface est servie en
+# HTTPS par le reverse proxy. À retirer uniquement pour tester en HTTP direct
+# (sinon le navigateur rejette les cookies et la connexion boucle).
+ENV NODE_ENV=production
+
 CMD ["npx", "ts-node", "src/server.ts"]
