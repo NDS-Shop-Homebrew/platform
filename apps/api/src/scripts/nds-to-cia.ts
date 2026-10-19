@@ -187,7 +187,9 @@ Options:
       });
 
       if (entry.gameId) {
-        const publicUrl = `${PUBLIC_URL}/assets/roms/cia/${encodeURIComponent(entry.out)}`;
+        // Servi par la route de téléchargement (FORWARDER_PATH) : l'API n'expose
+        // pas de dossier `assets/roms/cia`.
+        const publicUrl = `${PUBLIC_URL}/api/v1/download/${encodeURIComponent(entry.out)}`;
         const existingDl = await prisma.gameDownload.findFirst({
           where: { gameId: entry.gameId, filename: entry.out },
         });
