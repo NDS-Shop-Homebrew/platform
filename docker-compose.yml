@@ -108,4 +108,4 @@ volumes:
     driver_opts:
       type: none
       o: bind
-      device: ${HOST_ROM_STORAGE_PATH:-/mnt/roms}
+      device: ${HOST_ROM_STORAGE_PATH:-/mnt/nds-shop}
