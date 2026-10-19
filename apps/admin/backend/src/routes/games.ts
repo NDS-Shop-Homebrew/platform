@@ -144,6 +144,13 @@ function serialize(game: any) {
   };
 }
 
+// La boxart vit dans les captures : la route d'upload "screenshot" renvoie déjà une
+// URL /api/v1/assets/boxart/…, que le formulaire range dans `screenshots`.
+// Même règle que generateScripts(), pour que le catalogue, la fiche et les scripts
+// de la console désignent la même image.
+const boxartOf = (screenshots: any[] = []) =>
+  screenshots.find((s) => s?.url?.includes("/boxart/")) || screenshots[screenshots.length - 1];
+
 function scalarData(body: any) {
   return {
     title: String(body.title || "").trim(),
@@ -156,6 +163,8 @@ function scalarData(body: any) {
     genres: JSON.stringify(body.genres || []),
     categories: JSON.stringify(body.categories?.length ? body.categories : ["game"]),
     iconUrl: body.icon || null,
+    imageUrl: body.image || body.icon || null,
+    boxartUrl: boxartOf(body.screenshots)?.url || null,
   };
 }
 
