@@ -36,11 +36,17 @@ async function main() {
     where: { userId: user.id, providerId: { in: ["credential", "credentials"] } },
   });
 
-  // 3. Recrée le compte proprement (accountId = username, providerId = "credential")
+  // 3. Recrée le compte proprement.
+  //    ⚠️ accountId DOIT valoir l'ID de l'utilisateur, jamais le username.
+  //    Better Auth retrouve le compte credential par
+  //    findCredentialAccount(userId) → { userId, providerId: "credential",
+  //    accountId: userId } (cf. linkAccount dans son routeur /sign-up/email).
+  //    Avec accountId = "admin", la recherche ne trouve rien et la connexion
+  //    échoue en 401 INVALID_USERNAME_OR_PASSWORD quel que soit le mot de passe.
   await prisma.account.create({
     data: {
       id: cuid(),
-      accountId: "admin",
+      accountId: user.id,
       providerId: "credential",
       userId: user.id,
       password: hashed,
