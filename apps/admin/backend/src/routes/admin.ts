@@ -7,11 +7,20 @@ import { webFileName } from "../lib/slug.ts";
 
 const router = express.Router();
 
+// Racine de stockage par défaut, hors Docker : <racine du monorepo>/storage.
+// Les conteneurs la fixent explicitement (/app/storage) via la composition.
+function storageBase(): string {
+  return (
+    process.env.STORAGE_PATH ||
+    path.resolve(process.cwd(), "..", "..", "..", "storage")
+  );
+}
+
 const FORWARDER_PATH =
-  process.env.FORWARDER_PATH || "/srv/nds-shop/db/frontend/public/forwarder";
+  process.env.FORWARDER_PATH || path.join(storageBase(), "forwarder");
 const SCREENSHOTS_PATH =
-  process.env.SCREENSHOTS_PATH || "/srv/nds-shop/db/frontend/public/assets/images/screenshots";
-const ROMS_PATH = process.env.ROMS_PATH || "/srv/nds-shop/roms";
+  process.env.SCREENSHOTS_PATH || path.join(storageBase(), "screenshots");
+const ROMS_PATH = process.env.ROMS_PATH || path.join(storageBase(), "roms", "nds");
 const BUILD_LOG = path.join(
   path.dirname(new URL(import.meta.url).pathname),
   "../../build.log"
@@ -21,7 +30,7 @@ const BUILD_LOG = path.join(
 const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || "";
 const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID || "";
 const TEAM_MEMBERS_FILE =
-  process.env.TEAM_MEMBERS_FILE || "/srv/nds-shop/team-members.json";
+  process.env.TEAM_MEMBERS_FILE || path.join(storageBase(), "team-members.json");
 
 const discordApi = async (path: string): Promise<any> => {
   const r = await fetch(`https://discord.com/api/v10${path}`, {
