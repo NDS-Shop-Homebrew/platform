@@ -127,7 +127,6 @@
           "Une Nintendo 3DS / 2DS (XL) avec le firmware modifié (Luma3DS via boot9strap).",
           "Une carte SD avec au moins 500 Mo d'espace libre.",
           "L'application FBI installée (elle permet de scanner le QR code pour installer le CIA).",
-          "L'application Universal-Updater installée (utile pour l'étape suivante).",
           "Le QR code ou le lien de téléchargement du fichier NDS-Shop.cia."
         ]
       },
@@ -139,15 +138,6 @@
           "Scanne le QR code du NDS-Shop.cia.",
           "FBI télécharge puis installe automatiquement le fichier. Confirme l'installation.",
           "Retourne au menu HOME : l'icône NDS-Shop apparaît."
-        ]
-      },
-      {
-        "title": "Installer le SD card fowarder pack",
-        "steps": [
-          "Ouvre l'application Universal-Updater.",
-          "Recherche le « SD card fowarder pack » dans la liste des logiciels.",
-          "Sélectionne-le et installe-le.",
-          "Ce pack permet d'afficher correctement les jeux NDS (icônes, titres) dans le menu HOME de la console."
         ]
       },
       {

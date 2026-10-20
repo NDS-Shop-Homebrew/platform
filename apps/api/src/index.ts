@@ -24,7 +24,7 @@ app.use("/*", cors());
 
 app.get("/", (c) => c.text("NDS-Shop API is running"));
 
-// Médias et exports générés (icônes, jaquettes, QR, UniStore). Monté avant le
+// Médias et exports générés (icônes, jaquettes, QR, atlas). Monté avant le
 // limiteur : une page de catalogue déclenche beaucoup de requêtes d'images.
 app.route("/api/v1/assets", createAssetRoutes());
 
@@ -51,7 +51,7 @@ app.route("/", createSiteRoutes(prisma));
 // Génération du catalogue (fiches, jeux, QR, atlas, db.txt)
 // ─────────────────────────────────────────────────────────────────────────────
 
-let isBuildingUnistore = false;
+let isBuildingExports = false;
 const buildState: {
   running: boolean;
   status: "none" | "running" | "success" | "failed";
@@ -66,12 +66,12 @@ const buildState: {
   finishedAt: null,
 };
 
-app.post("/api/build/unistore", async (c) => {
-  if (isBuildingUnistore) {
+app.post("/api/build/exports", async (c) => {
+  if (isBuildingExports) {
     return c.json({ error: "Une génération de catalogue est déjà en cours." }, 409);
   }
 
-  isBuildingUnistore = true;
+  isBuildingExports = true;
   buildState.running = true;
   buildState.status = "running";
   buildState.log = "";
@@ -97,7 +97,7 @@ app.post("/api/build/unistore", async (c) => {
       console.error("[API] Échec de la génération du catalogue :", error);
     })
     .finally(() => {
-      isBuildingUnistore = false;
+      isBuildingExports = false;
       buildState.running = false;
       buildState.finishedAt = new Date().toISOString();
     });

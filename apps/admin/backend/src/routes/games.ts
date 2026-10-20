@@ -186,7 +186,7 @@ const scriptsCreate = (scripts: Record<string, any[]>) =>
 
 /** Déclenche la génération des exports côté API (non bloquant). */
 function triggerGeneration() {
-  fetch(`${API_BASE}/api/build/unistore`, { method: "POST" })
+  fetch(`${API_BASE}/api/build/exports`, { method: "POST" })
     .then(async (response) => {
       if (!response.ok) console.error("Génération: HTTP", response.status, await response.text());
       else console.log("Génération des exports déclenchée");

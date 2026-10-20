@@ -34,6 +34,6 @@ storage/
 # Ils sont servis par l'API, pas versionnés dans la coquille SPA.
 apps/web/public/_ds/
 apps/web/public/qr/
-apps/web/public/unistore/
+apps/web/public/atlas/
 apps/web/public/games.json
 apps/web/public/db.txt

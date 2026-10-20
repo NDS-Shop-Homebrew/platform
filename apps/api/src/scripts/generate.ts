@@ -6,11 +6,11 @@
 //   _ds/<slug>.md   fiches Markdown (frontmatter YAML valide)
 //   games.json      catalogue du site web
 //   qr/<slug>.png   QR codes de téléchargement
-//   unistore/*.t3x  atlas d'icônes 3DS (+ .tdx pour la DSi), servi par l'API
+//   atlas/*.t3x     atlas d'icônes 3DS (+ .tdx pour la DSi), servi par l'API
 //   db.txt          catalogue DSi
 //
-// L'application 3DS ne lit plus de fichier `.unistore` : elle interroge
-// `/api/v1/catalog` et récupère l'atlas via `/api/v1/assets/unistore/`.
+// L'application 3DS ne lit plus de catalogue statique : elle interroge
+// `/api/v1/catalog` et récupère l'atlas via `/api/v1/assets/atlas/`.
 //
 // Il remplace les anciens scripts build.ts et generate-full.ts.
 
@@ -96,6 +96,7 @@ function readIcon(iconUrl: string | null | undefined, gameId: string, outDir: st
 
 function findTool(toolName: string): string | null {
   const candidateDirs = [
+    path.resolve(process.cwd(), "src", "services", "cia-builder", "bin"),
     path.resolve(__dirname, "..", "services", "cia-builder", "bin"),
     path.resolve(process.cwd(), "tools"),
     path.resolve(process.cwd(), "..", "tools"),
@@ -111,13 +112,13 @@ function findTool(toolName: string): string | null {
 
 /** Compile les atlas d'icônes si tex3ds / img2tdx.py sont disponibles (best-effort). */
 function buildTextureSheets(
-  unistoreDir: string,
+  atlasDir: string,
   icons32Dir: string,
   icons48Dir: string,
   log: (message: string) => void,
 ): void {
-  const t3xDest = path.join(unistoreDir, `${STORE_FILE}.t3x`);
-  const tdxDest = path.join(unistoreDir, `${STORE_FILE}.tdx`);
+  const t3xDest = path.join(atlasDir, `${STORE_FILE}.t3x`);
+  const tdxDest = path.join(atlasDir, `${STORE_FILE}.tdx`);
 
   const tex3ds = findTool("tex3ds");
   const img2tdx = findTool("img2tdx.py");
@@ -161,6 +162,29 @@ function buildTextureSheets(
   }
 }
 
+/** Répertoire des ressources statiques du site (icône et logo). */
+function webPublicDir(): string {
+  return path.resolve(__dirname, "..", "..", "..", "..", "apps", "web", "public");
+}
+
+/**
+ * Copie les visuels du store à côté de l'atlas : les clients console peuvent
+ * afficher l'icône et la couverture depuis les mêmes URL que la feuille.
+ */
+function copyStoreImages(atlasDir: string, log: (message: string) => void): void {
+  const sources: Array<[string, string]> = [
+    [path.join(webPublicDir(), "icon-512.png"), "icon.png"],
+    [path.join(webPublicDir(), "logo.png"), "cover.png"],
+  ];
+  for (const [source, name] of sources) {
+    if (!fs.existsSync(source)) {
+      log(`Visuel du store absent : ${source}`);
+      continue;
+    }
+    fs.copyFileSync(source, path.join(atlasDir, name));
+  }
+}
+
 export async function generateCatalog(options: GenerateOptions = {}): Promise<void> {
   const client = getClient(options.client);
   const outDir = options.outDir || defaultOutDir();
@@ -187,11 +211,11 @@ export async function generateCatalog(options: GenerateOptions = {}): Promise<vo
     : games;
 
   const dsDir = path.join(outDir, "_ds");
-  const unistoreDir = path.join(outDir, "unistore");
-  const icons32Dir = path.join(unistoreDir, "32");
-  const icons48Dir = path.join(unistoreDir, "48");
+  const atlasDir = path.join(outDir, "atlas");
+  const icons32Dir = path.join(atlasDir, "32");
+  const icons48Dir = path.join(atlasDir, "48");
   const qrDir = path.join(outDir, "qr");
-  for (const dir of [dsDir, unistoreDir, icons32Dir, icons48Dir, qrDir]) {
+  for (const dir of [dsDir, atlasDir, icons32Dir, icons48Dir, qrDir]) {
     fs.mkdirSync(dir, { recursive: true });
   }
 
@@ -234,8 +258,8 @@ export async function generateCatalog(options: GenerateOptions = {}): Promise<vo
 
     fs.writeFileSync(path.join(dsDir, `${webName(game.title)}.md`), matter.stringify("", entry));
 
-    // Atlas d'icônes : on écrit les deux tailles attendues par Universal-Updater.
-    // Un cadre par index, toujours (voir PLACEHOLDER_ICON).
+    // Atlas d'icônes : on écrit les deux tailles attendues par les clients
+    // console. Un cadre par index, toujours (voir PLACEHOLDER_ICON).
     const icon32 = path.join(icons32Dir, `${iconIndex}.png`);
     const icon48 = path.join(icons48Dir, `${iconIndex}.png`);
     const buffer = readIcon(game.iconUrl, game.id, outDir) || PLACEHOLDER_ICON;
@@ -267,7 +291,8 @@ export async function generateCatalog(options: GenerateOptions = {}): Promise<vo
   fs.writeFileSync(path.join(outDir, "games.json"), `${JSON.stringify(catalog, null, 2)}\n`);
   fs.writeFileSync(path.join(outDir, "db.txt"), `1\n\t\n${dbLines.join("\n")}\n`);
 
-  buildTextureSheets(unistoreDir, icons32Dir, icons48Dir, log);
+  buildTextureSheets(atlasDir, icons32Dir, icons48Dir, log);
+  copyStoreImages(atlasDir, log);
 
   log(`Catalogue généré : ${catalog.length} jeux dans ${outDir}`);
 }
