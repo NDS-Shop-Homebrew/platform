@@ -64,7 +64,9 @@ function storagePath(): string {
 function iconBasenameFrom(iconUrl: string | null | undefined, fallback: string): string {
   if (iconUrl) {
     try {
-      const base = path.basename(new URL(iconUrl, PUBLIC_URL).pathname);
+      // Le pathname d'une URL reste percent-encodé (`%26`, `%20`) alors que
+      // le nom de fichier sur disque, lui, est décodé.
+      const base = path.basename(decodeURIComponent(new URL(iconUrl, PUBLIC_URL).pathname));
       if (base) return base;
     } catch {
       // ignore
