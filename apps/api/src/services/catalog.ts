@@ -143,7 +143,7 @@ export function etagFor(value: unknown): string {
  * les clients sachent où récupérer l'atlas d'icônes sans rien coder en dur.
  */
 export function storeMeta(publicUrl: string = PUBLIC_URL) {
-  const base = `${publicUrl.replace(/\/+$/, "")}/api/v1/assets/unistore`;
+  const base = `${publicUrl.replace(/\/+$/, "")}/api/v1/assets/atlas`;
   return {
     title: "NDS-Shop",
     author: "NDS-Shop-Homebrew",

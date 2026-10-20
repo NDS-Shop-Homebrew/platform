@@ -60,8 +60,8 @@ Servie par `apps/api` sous le préfixe `/api` :
 | `GET /v1/entries/:id` | une entrée (id, `titleId` ou slug) |
 | `GET /v1/search?q=&limit=` | recherche |
 | `GET /v1/download/:file` | ROM ou forwarder, support du `Range` |
-| `GET /v1/assets/{icons,boxart,screenshots,qr,unistore,docs}/…` | médias et exports générés (dont l'atlas d'icônes) |
-| `POST /api/build/unistore` | lance la génération des exports |
+| `GET /v1/assets/{icons,boxart,screenshots,qr,atlas,docs}/…` | médias et exports générés (dont l'atlas d'icônes) |
+| `POST /api/build/exports` | lance la génération des exports |
 | `GET /api/build/status` | état de la génération |
 
 ### Site public
@@ -86,8 +86,14 @@ Servie par `apps/api` sous le préfixe `/api` :
 npm run generate -w nds-shop-api
 ```
 
-Écrit `_ds/*.md`, `games.json`, les QR, l'atlas `unistore/*.t3x|.tdx` et `db.txt`
-dans `apps/web/public` (surchargeable via `DOCS_DIR`).
+Écrit `_ds/*.md`, `games.json`, les QR, les atlas d'icônes `atlas/*.t3x|.tdx`
+et `db.txt` dans `apps/web/public` (surchargeable via `DOCS_DIR`).
+
+L'atlas `.t3x` est compilé par `tex3ds` (devkitPro), vendorisé dans
+`apps/api/src/services/cia-builder/bin/`. Comme `make_cia_linux`, c'est un
+binaire glibc : l'image API repose sur Debian (`node:22-bookworm-slim`) et non
+Alpine. Sans `tex3ds`, l'atlas n'est pas produit et les URL `.t3x`/`.tdx`
+répondent 404.
 
 ## Docker
 

@@ -10,7 +10,7 @@ const API_BASE = (process.env.NDSDB_BASE || "http://localhost:3000").replace(/\/
 // POST /api/build — lance la génération côté API (non bloquant)
 router.post("/", requireAdmin, async (_req, res) => {
   try {
-    const response = await fetch(`${API_BASE}/api/build/unistore`, { method: "POST" });
+    const response = await fetch(`${API_BASE}/api/build/exports`, { method: "POST" });
     const body = await response.json().catch(() => ({}));
     res.status(response.status).json(body);
   } catch (error: any) {

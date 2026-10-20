@@ -8,7 +8,7 @@
 //   /api/v1/assets/boxart/<fichier>       → SCREENSHOTS_PATH
 //   /api/v1/assets/screenshots/<chemin>   → SCREENSHOTS_PATH
 //   /api/v1/assets/qr/<fichier>           → DOCS_DIR/qr
-//   /api/v1/assets/unistore/<fichier>     → DOCS_DIR/unistore (atlas .t3x/.tdx)
+//   /api/v1/assets/atlas/<fichier>        → DOCS_DIR/atlas (atlas .t3x/.tdx)
 //   /api/v1/assets/docs/<chemin>          → DOCS_DIR
 //
 // Les URL correspondantes sont produites par l'admin (upload), le générateur
@@ -34,7 +34,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".tdx": "application/octet-stream",
 };
 
-/** Répertoire racine des exports générés (QR, UniStore, markdown). */
+/** Répertoire racine des exports générés (QR, atlas, markdown). */
 function docsDir(): string {
   return (
     process.env.DOCS_DIR ||
@@ -57,8 +57,8 @@ function bucketRoot(bucket: string): string | null {
       return process.env.SCREENSHOTS_PATH || path.join(storageDir(), "screenshots");
     case "qr":
       return path.join(docsDir(), "qr");
-    case "unistore":
-      return path.join(docsDir(), "unistore");
+    case "atlas":
+      return path.join(docsDir(), "atlas");
     case "docs":
       return docsDir();
     default:
